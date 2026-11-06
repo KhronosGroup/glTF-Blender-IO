@@ -53,7 +53,7 @@ def gather_image(
 
     factor = None
 
-    if export_image.original is None:
+    if export_image.original is None or export_image.original.filepath == "":
         image_data, factor_uri = __gather_uri(export_image, mime_type, name, export_settings)
     else:
         # Retrieve URI relative to exported glTF files
@@ -330,7 +330,7 @@ def __get_image_data_mapping(sockets, results, use_tile, is_data, export_setting
     composed_image.set_is_data(is_data)
 
     for result, socket in zip(results, sockets):
-        # Assume that user know what he does, and that channels/images are already combined correctly for pbr
+        # Assume that user knows what they are doing, and that channels/images are already combined correctly for pbr
         # If not, we are going to keep only the first texture found
         # Example : If user set up 2 or 3 different textures for Metallic / Roughness / Occlusion
         # Only 1 will be used at export
