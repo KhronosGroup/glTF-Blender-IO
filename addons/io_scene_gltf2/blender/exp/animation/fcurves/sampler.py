@@ -136,6 +136,7 @@ def __convert_keyframes(
 
     if bone_name is not None:
         bone = export_settings['vtree'].nodes[obj_uuid].blender_object.pose.bones[bone_name]
+        parent_is_exported_bone = False
         if bone.parent is None:
             # bone at root of armature
             axis_basis_change = mathutils.Matrix.Identity(4)
@@ -153,6 +154,7 @@ def __convert_keyframes(
                                                          .nodes[obj_uuid].bones[bone_name]].parent_uuid
             if parent_uuid is not None and export_settings['vtree'].nodes[parent_uuid].blender_type == VExportNode.BONE:
                 # export bone is not at root of armature neither
+                parent_is_exported_bone = True
                 blender_bone_parent = export_settings['vtree'].nodes[parent_uuid].blender_bone
                 correction_matrix_local = (
                     blender_bone_parent.bone.matrix_local.inverted_safe() @
@@ -170,6 +172,26 @@ def __convert_keyframes(
                 correction_matrix_local = axis_basis_change
 
         transform = correction_matrix_local
+
+        if get_target_property_name(target_datapath) == "location" \
+                and not bone.bone.use_local_location \
+                and not bone.bone.use_connect:
+            # The location of a bone that is not connected to its parent and
+            # does not use local location is expressed in the parent bone
+            # space (in armature space for a root bone), not in bone local
+            # space. The bone rest rotation must not be applied to it: only
+            # the rest translation (and the axis basis change at the root of
+            # the armature) carries over.
+            if parent_is_exported_bone:
+                transform = mathutils.Matrix.Translation(correction_matrix_local.to_translation())
+            elif bone.parent is None:
+                transform = mathutils.Matrix.Translation(
+                    correction_matrix_local.to_translation()) @ axis_basis_change
+            else:
+                # Exported at root of armature, but the Blender parent bone
+                # still defines the space the location is expressed in
+                transform = mathutils.Matrix.Translation(
+                    (axis_basis_change @ bone.bone.matrix_local).to_translation()) @ axis_basis_change
 
     else:
         if id_type == "OBJECT":
