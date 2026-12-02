@@ -3259,6 +3259,35 @@ describe('Exporter', function () {
 
             });
 
+            it('exports vertex color - Alpha only - Name', function () {
+                let gltfPath = path.resolve(outDirPath, '24_vertex_color_alpha_only_name.gltf');
+                var asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                let bufferCache = {};
+
+                // The material uses only the alpha of the "Color" attribute.
+                // The attribute itself must land in COLOR_0 (red), not in COLOR_1
+                // behind a white placeholder COLOR_0.
+                let primitive = asset.meshes[asset.nodes.filter(a => a.name == "Cube")[0].mesh].primitives[0];
+                assert.ok("COLOR_0" in primitive.attributes);
+                assert.ok(!("COLOR_1" in primitive.attributes));
+                colors = getAccessorData(gltfPath, asset, primitive.attributes.COLOR_0, bufferCache);
+                assert.equalEpsilon(colors[1], 0.0);
+            });
+
+            it('exports vertex color - Alpha only - Active', function () {
+                let gltfPath = path.resolve(outDirPath, '24_vertex_color_alpha_only_active.gltf');
+                var asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                let bufferCache = {};
+
+                let primitive = asset.meshes[asset.nodes.filter(a => a.name == "Cube")[0].mesh].primitives[0];
+                assert.ok("COLOR_0" in primitive.attributes);
+                assert.ok(!("COLOR_1" in primitive.attributes));
+                colors = getAccessorData(gltfPath, asset, primitive.attributes.COLOR_0, bufferCache);
+                assert.equalEpsilon(colors[1], 0.0);
+            });
+
             it('export vertex color for unlit materials', function () {
                 let gltfPath = path.resolve(outDirPath, '24_vertex_colors.gltf');
                 var asset = JSON.parse(fs.readFileSync(gltfPath));
