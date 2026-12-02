@@ -1131,6 +1131,9 @@ class VExportTree:
         objects = [self.nodes[o].blender_object for o in self.get_all_node_of_type(VExportNode.OBJECT) if self.nodes[o].blender_object.type == "MESH"
                    and self.nodes[o].blender_object.data.gltf2_variant_default_materials is not None]
         for obj in objects:
+            if obj.data.library is not None:
+                # Linked meshes have read-only material slots (#2694)
+                continue
             # loop on material slots ( primitives )
             for mat_slot_idx, s in enumerate(obj.material_slots):
                 # Check if there is a default material for this slot
