@@ -74,6 +74,7 @@ class glTFImporter():
             'KHR_materials_iridescence',
             'KHR_node_visibility',
             'KHR_gaussian_splatting',
+            'EXT_materials_bump',
         ]
 
         # Add extensions required supported by custom import extensions
