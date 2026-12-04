@@ -118,9 +118,22 @@ def gather_track_animations(obj_uuid: int,
 
     blender_object = export_settings['vtree'].nodes[obj_uuid].blender_object
 
-    # Before exporting, make sure the nla is not in edit mode
-    if bpy.context.scene.is_nla_tweakmode is True and blender_object.animation_data:
+    # A file can store an object in NLA tweak mode while
+    # scene.is_nla_tweakmode is False (for example after saving from the NLA
+    # editor). In that state AnimData.action is read-only, so leave tweak mode
+    # before we walk tracks and restore it after the export.
+    restore_tweak_mode = False
+    restore_tweak_mode_sk = False
+    if blender_object.animation_data and blender_object.animation_data.use_tweak_mode:
+        restore_tweak_mode = True
         blender_object.animation_data.use_tweak_mode = False
+    if blender_object.type == "MESH" \
+            and blender_object.data is not None \
+            and blender_object.data.shape_keys is not None \
+            and blender_object.data.shape_keys.animation_data is not None \
+            and blender_object.data.shape_keys.animation_data.use_tweak_mode:
+        restore_tweak_mode_sk = True
+        blender_object.data.shape_keys.animation_data.use_tweak_mode = False
 
     # Collect all tracks affecting this object.
     blender_tracks = __get_blender_tracks(obj_uuid, export_settings)
@@ -128,6 +141,10 @@ def gather_track_animations(obj_uuid: int,
     # If no tracks, return
     # This will avoid to set / reset some data
     if len(blender_tracks) == 0:
+        if restore_tweak_mode:
+            blender_object.animation_data.use_tweak_mode = True
+        if restore_tweak_mode_sk:
+            blender_object.data.shape_keys.animation_data.use_tweak_mode = True
         return animations, tracks
 
     # Keep current situation
@@ -146,7 +163,6 @@ def gather_track_animations(obj_uuid: int,
         current_action = blender_object.animation_data.action
         current_action_slot = blender_object.animation_data.action_slot
         current_use_nla = blender_object.animation_data.use_nla
-        restore_tweak_mode = blender_object.animation_data.use_tweak_mode
     current_world_matrix = blender_object.matrix_world.copy()
 
     if blender_object.type == "MESH" \
@@ -296,6 +312,7 @@ def gather_track_animations(obj_uuid: int,
             and blender_object.data.shape_keys is not None \
             and blender_object.data.shape_keys.animation_data is not None:
         blender_object.data.shape_keys.animation_data.use_nla = current_use_nla_sk
+        blender_object.data.shape_keys.animation_data.use_tweak_mode = restore_tweak_mode_sk
         for track_group in blender_tracks.loop_on_type("KEY"):
             for track in track_group.tracks:
                 blender_object.data.shape_keys.animation_data.nla_tracks[track.idx].mute = restore_track_mute["KEY"][track.idx]
