@@ -1108,6 +1108,11 @@ def merge_duplicate_verts(
         dot_fields += [
             ('sk%dx' % i, np.float32), ('sk%dy' % i, np.float32), ('sk%dz' % i, np.float32),
         ]
+    # Custom attributes are per-vert data too: verts that differ only in a
+    # custom attribute must not be welded, or the attribute gets scrambled (#2463)
+    for i, attr_data in enumerate(attribute_data):
+        for j in range(attr_data.shape[1]):
+            dot_fields += [('attr%d_%d' % (i, j), attr_data.dtype)]
     dots = np.empty(len(vert_locs), dtype=np.dtype(dot_fields))
 
     dots['x'] = vert_locs[:, 0]
@@ -1130,15 +1135,15 @@ def merge_duplicate_verts(
         dots['sk%dx' % i] = locs[:, 0]
         dots['sk%dy' % i] = locs[:, 1]
         dots['sk%dz' % i] = locs[:, 2]
+    for i, attr_data in enumerate(attribute_data):
+        for j in range(attr_data.shape[1]):
+            dots['attr%d_%d' % (i, j)] = attr_data[:, j]
 
     unique_dots, unique_ind, inv_indices = fast_structured_np_unique(dots, return_index=True, return_inverse=True)
 
     loop_vidxs = inv_indices[loop_vidxs]
     edge_vidxs = inv_indices[edge_vidxs]
 
-    # We don't split vertices only because of custom attribute
-    # If 2 vertices have same data (pos, normals, etc...) except custom attribute, we
-    # keep 1 custom attribute, arbitrary
     for idx, i in enumerate(attribute_data):
         attribute_data[idx] = attribute_data[idx][unique_ind]
 
