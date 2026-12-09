@@ -292,6 +292,26 @@ describe('Exporter', function () {
             let outDirName = 'out' + blenderVersion;
             let outDirPath = path.resolve(OUT_PREFIX, 'scenes', outDirName);
 
+            it('exports keyframed bone animation with use_local_location disabled', function () {
+                let gltfPath = path.resolve(outDirPath, '40_bone_use_local_location_false.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                let bufferCache = {};
+
+                // Bone2 is not connected to its parent and has
+                // use_local_location disabled, so its location keys are in
+                // parent bone space. The last key was set to (0.5, 0.25, 0)
+                // in that space, which puts the exported translation at
+                // (1.0, 1.75, 0), the same value a sampled export gives.
+                const bone2Index = asset.nodes.findIndex(n => n.name === 'Bone2');
+                assert.notStrictEqual(bone2Index, -1);
+                const channel = asset.animations[0].channels.filter(
+                    c => c.target.node === bone2Index && c.target.path === 'translation')[0];
+                const sampler = asset.animations[0].samplers[channel.sampler];
+                const translations = getAccessorData(gltfPath, asset, sampler.output, bufferCache);
+                assert.equalEpsilonArray(translations.slice(-3), [1.0, 1.75, 0.0]);
+            });
+
             it('can export a linked (to other file) collection', function () {
                 let gltfPath = path.resolve(outDirPath, '01_linked_collection.gltf');
                 const asset = JSON.parse(fs.readFileSync(gltfPath));
