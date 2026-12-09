@@ -32,7 +32,12 @@ try:
     if '--import-not-merge' in argv:
         import_merge_material_slots = False
 
-    bpy.ops.import_scene.gltf(filepath=argv[0], import_merge_material_slots=import_merge_material_slots)
+    import_merge_vertices = '--import-merge-vertices' in argv
+
+    if '--unit-scale-0.01' in argv:
+        bpy.context.scene.unit_settings.scale_length = 0.01
+
+    bpy.ops.import_scene.gltf(filepath=argv[0], import_merge_material_slots=import_merge_material_slots, merge_vertices=import_merge_vertices)
 
     bpy.context.scene.frame_start = 0
 

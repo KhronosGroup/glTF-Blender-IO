@@ -3725,6 +3725,32 @@ describe('Exporter', function () {
             describe(blenderVersion + '_roundtrip_results', function () {
                 let outDirName = 'out' + blenderVersion;
 
+                it('roundtrips custom attributes when merging vertices on import', function () {
+                    let dir = '28_merge_vertices_custom_attribute';
+                    let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
+                    let gltfPath = path.resolve(outDirPath, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                    let bufferCache = {};
+
+                    // The source cube has 24 verts and a _Q attribute that is
+                    // constant on each face, with values 0 to 5. It is
+                    // imported with Merge Vertices on (see the options
+                    // file). Verts that differ only in _Q must not be
+                    // welded, so all 24 verts survive and no face mixes
+                    // _Q values.
+                    const primitive = asset.meshes[0].primitives[0];
+                    assert.strictEqual(asset.accessors[primitive.attributes.POSITION].count, 24);
+                    assert.ok('_Q' in primitive.attributes);
+                    const qValues = getAccessorData(gltfPath, asset, primitive.attributes._Q, bufferCache);
+                    const indices = getAccessorData(gltfPath, asset, primitive.indices, bufferCache);
+                    for (let i = 0; i < indices.length; i += 3) {
+                        assert.strictEqual(qValues[indices[i]], qValues[indices[i + 1]]);
+                        assert.strictEqual(qValues[indices[i]], qValues[indices[i + 2]]);
+                    }
+                    assert.deepStrictEqual([...new Set(qValues)].sort(), [0, 1, 2, 3, 4, 5]);
+                });
+
                 it('roundtrips alpha blend mode', function () {
                     let dir = '01_alpha_blend';
                     let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
