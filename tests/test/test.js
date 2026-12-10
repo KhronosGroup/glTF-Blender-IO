@@ -2203,6 +2203,29 @@ describe('Exporter', function () {
                 assert.strictEqual(asset.textures.length, 20);
             });
 
+            it('exports multiple UDIM materials on one mesh', function () {
+                const gltfPath = path.resolve(outDirPath, '33_udim_multi_material.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                assert.strictEqual(asset.meshes.length, 1);
+
+                // Each material/tile pair is a quad at a distinct X offset.
+                const primitives = asset.meshes[0].primitives.map(primitive => {
+                    assert.strictEqual(primitive.mode ?? 4, 4);
+                    const material = asset.materials[primitive.material].name;
+                    const indices = asset.accessors[primitive.indices];
+                    const positions = asset.accessors[primitive.attributes.POSITION];
+                    return [material, indices.count, positions.min[0], positions.max[0]];
+                }).sort(([a], [b]) => a.localeCompare(b));
+
+                assert.deepStrictEqual(primitives, [
+                    ['A.1001', 6, 0, 1],
+                    ['A.1002', 6, 2, 3],
+                    ['B.1001', 6, 4, 5],
+                    ['B.1002', 6, 6, 7],
+                ]);
+            });
+
             // These tests are disabled because they require an user extension to be registered
             /*it('exports addtional textures & images', function() {
                 let gltfPath_1 = path.resolve(outDirPath, '33_unused_texture_and_image.gltf');
