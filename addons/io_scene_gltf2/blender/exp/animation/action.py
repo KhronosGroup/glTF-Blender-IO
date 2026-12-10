@@ -30,8 +30,9 @@ from .sampled.shapekeys.action_sampled import gather_action_sk_sampled
 from .sampled.data.action_sampled import gather_action_material_sampled, gather_action_mesh_sampled, gather_action_data_sampled
 from .sampled.object.channels import gather_object_sampled_channels, gather_sampled_object_channel
 from .sampled.shapekeys.channels import gather_sampled_sk_channel
-from .drivers import get_sk_drivers, get_driver_on_shapekey
+from .drivers import get_sk_drivers
 from .anim_utils import reset_bone_matrix, reset_sk_data, link_samplers, add_slide_data, merge_tracks_perform, bake_animation
+from .anim_setup import AnimSetup
 
 
 class ActionsData:
@@ -777,76 +778,20 @@ def gather_obj_action_animations(obj_uuid: int,
         # We can return early if no actions
         return animations, tracks
 
-    # Keep current situation and prepare export
-    current_action = None
-    current_action_slot = None
-    current_sk_action = None
-    current_sk_action_slot = None
-    current_world_matrix = None
-    if blender_object and blender_object.animation_data and blender_object.animation_data.action and blender_object.animation_data.action_slot:
-        # There is an active action. Storing it, to be able to restore after switching all actions during export
-        current_action = blender_object.animation_data.action
-        current_action_slot = blender_object.animation_data.action_slot
-    elif len(blender_actions) != 0 and blender_object.animation_data is not None and blender_object.animation_data.action is None:
-        # No current action set, storing world matrix of object
-        current_world_matrix = blender_object.matrix_world.copy()
-    elif len(blender_actions) != 0 and blender_object.animation_data is not None and blender_object.animation_data.action is not None and blender_object.animation_data.action_slot is None:
-        # No current action set, storing world matrix of object
-        current_world_matrix = blender_object.matrix_world.copy()
-
-    if blender_object and blender_object.type == "MESH" \
-            and blender_object.data is not None \
-            and blender_object.data.shape_keys is not None \
-            and blender_object.data.shape_keys.animation_data is not None \
-            and blender_object.data.shape_keys.animation_data.action is not None \
-            and blender_object.data.shape_keys.animation_data.action_slot is not None:
-        current_sk_action = blender_object.data.shape_keys.animation_data.action
-        current_sk_action_slot = blender_object.data.shape_keys.animation_data.action_slot
+    anim_setup = AnimSetup(export_settings)
+    # Keep current situation
+    anim_setup.keep_current(blender_object, blender_actions)
 
     # Remove any solo (starred) NLA track. Restored after export
-    solo_track = None
-    if blender_object and blender_object.animation_data:
-        for track in blender_object.animation_data.nla_tracks:
-            if track.is_solo:
-                solo_track = track
-                track.is_solo = False
-                break
+    anim_setup.remove_solo(blender_object)
 
     # Remove any tweak mode. Restore after export
-    if blender_object and blender_object.animation_data:
-        restore_tweak_mode = blender_object.animation_data.use_tweak_mode
+    anim_setup.remove_tweak_mode(blender_object)
 
     # Remove use of NLA. Restore after export
-    if blender_object and blender_object.animation_data:
-        current_use_nla = blender_object.animation_data.use_nla
-        blender_object.animation_data.use_nla = False
+    anim_setup.remove_use_nla(blender_object)
 
-    if export_settings['gltf_optimize_disable_viewport']:
-        # Enable viewport for the object we are exporting
-        export_settings['vtree'].nodes[obj_uuid].blender_object.hide_viewport = False
-
-        if export_settings['vtree'].nodes[obj_uuid].blender_object.type == "ARMATURE":
-            # We need to create custom properties on armature to store shape keys drivers on disabled meshes
-            # This way, we can evaluate drivers on shape keys, and bake them
-            drivers = get_sk_drivers(obj_uuid, export_settings)
-            if drivers:
-                # So ... Let's create some custom properties and the armature
-                # First, retrieve the armature object
-                for mesh_uuid in drivers:
-                    _, channels = get_driver_on_shapekey(mesh_uuid, export_settings)
-                    blender_object["gltf_" + mesh_uuid] = [0.0] * len(channels)
-                    for idx, channel in enumerate(channels):
-                        if channel is None:
-                            continue
-                        if blender_object.animation_data is None or blender_object.animation_data.drivers is None:
-                            # There is no animation on the armature, so no need to create driver
-                            # But, we need to copy the current value of the shape key to the custom property
-                            blender_object["gltf_" + mesh_uuid][idx] = blender_object.data.shape_keys.key_blocks[channel.data_path.split('"')[
-                                1]].value
-                        else:
-                            dr = blender_object.animation_data.drivers.from_existing(src_driver=channel)
-                            dr.data_path = "[\"gltf_" + mesh_uuid + "\"]"
-                            dr.array_index = idx
+    anim_setup.optimize_viewport(obj_uuid)
 
     export_user_extensions('animation_switch_loop_hook', export_settings, blender_object, False)
 
@@ -1126,63 +1071,11 @@ def gather_obj_action_animations(obj_uuid: int,
                 # This should not happen (or the developer added a new option, and forget to take it into account here)
                 pass
 
-
-# Restoring current situation
+    # Restoring current situation
 
     # Restore action status
     # TODO: do this in a finally
-    if blender_object and blender_object.animation_data:
-        if blender_object.animation_data.action is not None:
-            if current_action is None:
-                # remove last exported action
-                reset_bone_matrix(blender_object, export_settings)
-                if blender_object.animation_data.action is not None:
-                    blender_object.animation_data.action_slot = None
-                blender_object.animation_data.action = None
-            # TODO action name is not unique (library)
-            elif blender_object.animation_data.action.name != current_action.name:
-                # Restore action that was active at start of exporting
-                reset_bone_matrix(blender_object, export_settings)
-                blender_object.animation_data.action = current_action
-                if current_action is not None:
-                    blender_object.animation_data.action_slot = current_action_slot
-            elif blender_object.animation_data.action_slot.handle != current_action_slot.handle:
-                # Restore action that was active at start of exporting
-                reset_bone_matrix(blender_object, export_settings)
-                blender_object.animation_data.action = current_action
-                if current_action is not None:
-                    blender_object.animation_data.action_slot = current_action_slot
-        if solo_track is not None:
-            solo_track.is_solo = True
-        blender_object.animation_data.use_tweak_mode = restore_tweak_mode
-        blender_object.animation_data.use_nla = current_use_nla
-
-    if blender_object and blender_object.type == "MESH" \
-            and blender_object.data is not None \
-            and blender_object.data.shape_keys is not None \
-            and blender_object.data.shape_keys.animation_data is not None:
-        reset_sk_data(blender_object, blender_actions, export_settings)
-        blender_object.data.shape_keys.animation_data.action = current_sk_action
-        if current_sk_action is not None:
-            blender_object.data.shape_keys.animation_data.action_slot = current_sk_action_slot
-
-    if blender_object and current_world_matrix is not None:
-        blender_object.matrix_world = current_world_matrix
-
-    if export_settings['gltf_optimize_disable_viewport']:
-        # And now, disable viewport for the object we exported, to not have
-        # performance issue during export of other objects
-        export_settings['vtree'].nodes[obj_uuid].blender_object.hide_viewport = True
-
-        if export_settings['vtree'].nodes[obj_uuid].blender_object.type == "ARMATURE":
-            # Let's remove the custom properties, and first, remove drivers
-            drivers = get_sk_drivers(obj_uuid, export_settings)
-            if drivers:
-                for mesh_uuid in drivers:
-                    for armature_driver in blender_object.animation_data.drivers:
-                        if "gltf_" + mesh_uuid in armature_driver.data_path:
-                            blender_object.animation_data.drivers.remove(armature_driver)
-                    del blender_object["gltf_" + mesh_uuid]
+    anim_setup.restore(obj_uuid, blender_actions)
 
     export_user_extensions('animation_switch_loop_hook', export_settings, blender_object, True)
 
