@@ -1119,6 +1119,8 @@ class PrimitiveCreator:
                             self.attributes_edges_points[attr['gltf_attribute_name']]["data_type"] = gltf2_blender_conversion.get_data_type(
                                 attr['blender_data_type'])
 
+                self.__add_loose_normals()
+
                 if self.skin:
                     joints = [[] for _ in range(self.num_joint_sets)]
                     weights = [[] for _ in range(self.num_joint_sets)]
@@ -1174,6 +1176,8 @@ class PrimitiveCreator:
                         else:
                             self.attributes_edges_points[attr['gltf_attribute_name']]["data_type"] = gltf2_blender_conversion.get_data_type(
                                 attr['blender_data_type'])
+
+                self.__add_loose_normals()
 
                 if self.skin:
                     joints = [[] for _ in range(self.num_joint_sets)]
@@ -1585,6 +1589,63 @@ class PrimitiveCreator:
             PrimitiveCreator.zup2yup(self.normals)
             for ns in self.morph_normals:
                 PrimitiveCreator.zup2yup(ns)
+
+    def __get_loose_normals(self):
+        """Get per-vertex normals for loose edges and loose points.
+
+        Loose geometry has no corners, so the regular (corner based) NORMAL
+        attribute is never filled for it. Blender can only store explicit
+        normals for loose vertices as a custom normal on the POINT domain
+        (for example with the Set Mesh Normal node in Free mode). Without
+        such custom normals, Blender has no meaningful normal for loose
+        vertices, so nothing is exported, as before.
+        """
+        if hasattr(self, 'loose_normals'):
+            return self.loose_normals
+
+        self.loose_normals = None
+        if not self.use_normals:
+            return None
+
+        custom_normal = gltf2_blender_conversion.get_attribute(
+            self.blender_mesh.attributes, 'custom_normal', 'FLOAT_VECTOR', 'POINT')
+        if custom_normal is None:
+            return None
+
+        normals = np.empty(len(self.blender_mesh.vertices) * 3, dtype=np.float32)
+        custom_normal.data.foreach_get('vector', normals)
+        normals = normals.reshape(len(self.blender_mesh.vertices), 3)
+
+        normals = np.round(normals, ROUNDING_DIGIT)
+        PrimitiveCreator.normalize_vecs(normals)
+
+        # Transform for skinning, same as for regular normals
+        if self.armature and self.blender_object:
+            apply_matrix = (self.armature.matrix_world.inverted_safe() @ self.blender_object.matrix_world)
+            apply_matrix = apply_matrix.to_3x3().inverted_safe().transposed()
+            normal_transform = self.armature.matrix_world.to_3x3() @ apply_matrix
+            normals[:] = PrimitiveCreator.apply_mat_to_all(normal_transform, normals)
+            PrimitiveCreator.normalize_vecs(normals)
+
+        # Replace zero normals with the unit UP vector.
+        is_zero = ~normals.any(axis=1)
+        normals[is_zero, 2] = 1
+
+        if self.export_settings['gltf_yup']:
+            PrimitiveCreator.zup2yup(normals)
+
+        self.loose_normals = normals
+        return self.loose_normals
+
+    def __add_loose_normals(self):
+        normals = self.__get_loose_normals()
+        if normals is None:
+            return
+        self.attributes_edges_points['NORMAL'] = {
+            "data": normals[self.blender_idxs],
+            "component_type": gltf2_io_constants.ComponentType.Float,
+            "data_type": gltf2_io_constants.DataType.Vec3,
+        }
 
     def __get_normal_attribute(self, attr):
         self.__get_normals()
