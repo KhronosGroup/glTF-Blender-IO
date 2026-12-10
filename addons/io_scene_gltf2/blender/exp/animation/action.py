@@ -186,12 +186,7 @@ def gather_actions_animations(export_settings):
         first_cache_is_done = True
 
     # Now we finished to loop on objects and gather all animations, we can enable viewport again if we disabled it
-    if export_settings['gltf_optimize_disable_viewport']:
-        for obj, default_hide_viewport in [
-            (n.blender_object, n.default_hide_viewport) for n in export_settings['vtree'].nodes.values() if n.blender_type in [
-                VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION]]:
-            # Set it back to the initial value, in case some objects were hidden in viewport before export
-            obj.hide_viewport = default_hide_viewport
+    AnimSetup.restore_viewport(export_settings)
 
     if export_settings['gltf_export_anim_pointer']:
 
@@ -1023,12 +1018,8 @@ def gather_obj_action_animations(obj_uuid: int,
             # But now, looping on other slot or action for current object, we can
             # disable viewport for all other objects, to not have performance issue
             # during export
-            if not first_cache_is_done and export_settings['gltf_optimize_disable_viewport']:
-                for obj in [
-                    n.blender_object for n in export_settings['vtree'].nodes.values() if n.blender_type in [
-                        VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION] and n.uuid != obj_uuid]:
-                    # Set it back to the initial value, in case some objects were hidden in viewport before export
-                    obj.hide_viewport = True
+            if not first_cache_is_done:
+                AnimSetup.disable_viewport(obj_uuid, export_settings)
                 first_cache_is_done = True
 
         # We went through all slots of the action, we can now create the animation

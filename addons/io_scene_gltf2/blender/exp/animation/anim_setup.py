@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from ..tree import VExportNode
 from .anim_utils import reset_bone_matrix, reset_sk_data
 from .drivers import get_driver_on_shapekey, get_sk_drivers
 
@@ -117,6 +118,28 @@ class AnimSetup:
         self.__restore_sk(blender_object, blender_actions)
         self.__restore_world_matrix(blender_object)
         self.__restore_optimize_viewport(obj_uuid)
+
+    @classmethod
+    def restore_viewport(cls, export_settings):
+        if not export_settings['gltf_optimize_disable_viewport']:
+            return
+
+        for obj, default_hide_viewport in [
+            (n.blender_object, n.default_hide_viewport) for n in export_settings['vtree'].nodes.values() if n.blender_type in [
+                VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION]]:
+            # Set it back to the initial value, in case some objects were hidden in viewport before export
+            obj.hide_viewport = default_hide_viewport
+
+    @classmethod
+    def disable_viewport(cls, obj_uuid, export_settings):
+        if not export_settings['gltf_optimize_disable_viewport']:
+            return
+
+        for obj in [
+            n.blender_object for n in export_settings['vtree'].nodes.values() if n.blender_type in [
+                VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION] and n.uuid != obj_uuid]:
+            # Set it back to the initial value, in case some objects were hidden in viewport before export
+            obj.hide_viewport = True
 
     def __restore_object(self, blender_object):
         if not (blender_object and blender_object.animation_data):
