@@ -1161,9 +1161,15 @@ Data - Shape Keys
 Export shape keys (morph targets).
 
 Shape Key Normals
-   Export vertex normals with shape keys (morph targets).
+   Export normal deltas for morph targets. Enable :guilabel:`Normals` under
+   :guilabel:`Data - Mesh` as well. The exporter
+   calculates the normals from the deformed mesh; the shape key does not store
+   a separate set of normals.
+
 Shape Key Tangents
-   Export vertex tangents with shape keys (morph targets).
+   Export tangent deltas for morph targets. Enable :guilabel:`Shape Key Normals`
+   and the mesh :guilabel:`Normals` and :guilabel:`Tangents` options.
+   The mesh needs a UV map from which Blender can calculate tangents.
 
 
 Data - Shape Keys - Optimize
