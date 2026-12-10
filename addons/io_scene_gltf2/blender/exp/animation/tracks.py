@@ -22,6 +22,7 @@ from .anim_utils import merge_tracks_perform, bake_animation, bake_data_animatio
 from .drivers import get_sk_drivers
 from .sampled.sampling_cache import get_cache_data
 from .anim_extra_utils import gather_blender_element
+from ..anim_setup import AnimSetup
 
 
 class TracksData:
@@ -65,12 +66,7 @@ def gather_tracks_animations(export_settings):
     # Disable viewport updates for faster export. (Will be re-enabled at the end of export)
     # This is needed to avoid refreshing the viewport at each track
     # muting/unmuting, which can be very long when many tracks.
-    if export_settings['gltf_optimize_disable_viewport']:
-
-        # Before baking, disabling from viewport all meshes
-        for obj in [n.blender_object for n in export_settings['vtree'].nodes.values() if n.blender_type in
-                    [VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION]]:
-            obj.hide_viewport = True
+    AnimSetup.disable_viewport(export_settings)
 
     vtree = export_settings['vtree']
     for obj_uuid in vtree.get_all_objects():
@@ -129,12 +125,7 @@ def gather_tracks_animations(export_settings):
                 animations += animations_
 
     # We can now re-enable viewport updates, as we are done with muting/unmuting tracks
-    if export_settings['gltf_optimize_disable_viewport']:
-
-        # After baking, re-enabling for all meshes
-        for n in [n for n in export_settings['vtree'].nodes.values() if n.blender_type in
-                  [VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION]]:
-            n.blender_object.hide_viewport = n.default_hide_viewport
+    AnimSetup.restore_viewport(export_settings)
 
     new_animations = merge_tracks_perform(merged_tracks, animations, export_settings)
 

@@ -1019,7 +1019,7 @@ def gather_obj_action_animations(obj_uuid: int,
             # disable viewport for all other objects, to not have performance issue
             # during export
             if not first_cache_is_done:
-                AnimSetup.disable_viewport(obj_uuid, export_settings)
+                AnimSetup.disable_viewport(export_settings, keep_object=obj_uuid)
                 first_cache_is_done = True
 
         # We went through all slots of the action, we can now create the animation

@@ -131,13 +131,14 @@ class AnimSetup:
             obj.hide_viewport = default_hide_viewport
 
     @classmethod
-    def disable_viewport(cls, obj_uuid, export_settings):
+    def disable_viewport(cls, export_settings, keep_object=None):
         if not export_settings['gltf_optimize_disable_viewport']:
             return
 
         for obj in [
             n.blender_object for n in export_settings['vtree'].nodes.values() if n.blender_type in [
-                VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION] and n.uuid != obj_uuid]:
+                VExportNode.OBJECT, VExportNode.ARMATURE, VExportNode.COLLECTION] and (
+                n.uuid != keep_object if keep_object is not None else True)]:
             # Set it back to the initial value, in case some objects were hidden in viewport before export
             obj.hide_viewport = True
 
