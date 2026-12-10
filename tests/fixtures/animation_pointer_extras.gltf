@@ -1,0 +1,102 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "Synthetic animation extras regression fixture"
+  },
+  "extensionsUsed": [
+    "KHR_animation_pointer"
+  ],
+  "extensionsRequired": [
+    "KHR_animation_pointer"
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Camera",
+      "camera": 0
+    }
+  ],
+  "cameras": [
+    {
+      "name": "Camera",
+      "type": "perspective",
+      "perspective": {
+        "yfov": 0.5,
+        "znear": 0.1
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 16,
+      "uri": "data:application/octet-stream;base64,AAAAAAAAgD8AAAA/zcxMPw=="
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 8
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8,
+      "byteLength": 8
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 2,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        1
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 2,
+      "type": "SCALAR"
+    }
+  ],
+  "animations": [
+    {
+      "name": "CameraAnimation",
+      "extras": {
+        "fixture": "synthetic",
+        "value": 42
+      },
+      "samplers": [
+        {
+          "input": 0,
+          "output": 1
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "path": "pointer",
+            "extensions": {
+              "KHR_animation_pointer": {
+                "pointer": "/cameras/0/perspective/yfov"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
