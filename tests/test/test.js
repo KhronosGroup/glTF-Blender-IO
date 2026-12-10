@@ -3642,6 +3642,14 @@ describe('Exporter', function () {
 
     describe('Importer / Exporter (Roundtrip)', function () {
         blenderVersions.forEach(function (blenderVersion) {
+            it(blenderVersion + ' preserves triangle geometry through Draco compression', function (done) {
+                const { execFile } = require('child_process');
+                execFile(blenderVersion, [
+                    '-b', '--factory-startup', '--addons', 'io_scene_gltf2', '-noaudio',
+                    '--python-exit-code', '1', '--python', 'roundtrip_draco.py'
+                ], (error) => done(error));
+            });
+
             let variants = [
                 ['', ''],
                 ['_glb', '--glb']
