@@ -22,7 +22,7 @@ from .anim_utils import merge_tracks_perform, bake_animation, bake_data_animatio
 from .drivers import get_sk_drivers
 from .sampled.sampling_cache import get_cache_data
 from .anim_extra_utils import gather_blender_element
-from ..anim_setup import AnimSetup
+from .anim_setup import AnimSetup
 
 
 class TracksData:
