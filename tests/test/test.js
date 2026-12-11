@@ -769,6 +769,32 @@ describe('Exporter', function () {
                 assert.strictEqual(point_prims.length, 1);
             });
 
+            it('exports custom normals of loose edges/points', function () {
+                let gltfPath = path.resolve(outDirPath, '11_loose_geometry_custom_normals.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+                assert.strictEqual(asset.meshes.length, 1);
+
+                let bufferCache = {};
+
+                const prims = asset.meshes[0].primitives;
+                let edge_prims = prims.filter(prim => prim.mode === 1);
+                let point_prims = prims.filter(prim => prim.mode === 0);
+                assert.strictEqual(edge_prims.length, 1);
+                assert.strictEqual(point_prims.length, 1);
+
+                for (const prim of [...edge_prims, ...point_prims]) {
+                    assert.ok(prim.attributes.NORMAL !== undefined);
+                    const normalData = getAccessorData(gltfPath, asset, prim.attributes.NORMAL, bufferCache);
+                    assert.strictEqual(normalData.length, asset.accessors[prim.attributes.POSITION].count * 3);
+
+                    // All custom normals are (-Z Blender) = (-Y glTF).
+                    for (let i = 0; i < normalData.length; i += 3) {
+                        const normal = Array.from(normalData.slice(i, i + 3)).map(v => Math.round(v) + 0);
+                        assert.deepStrictEqual(normal, [0, -1, 0]);
+                    }
+                }
+            });
+
             it('exports custom range sampled', function () {
                 let gltfPath = path.resolve(outDirPath, '12_anim_range_sampled.gltf');
                 const asset = JSON.parse(fs.readFileSync(gltfPath));
