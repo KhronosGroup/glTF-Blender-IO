@@ -1,0 +1,29 @@
+{
+  "asset": {"generator": "Khronos glTF Blender I/O v5.4.24", "version": "2.0"},
+  "extensionsUsed": ["KHR_draco_mesh_compression"],
+  "extensionsRequired": ["KHR_draco_mesh_compression"],
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"mesh": 0}],
+  "meshes": [{
+    "primitives": [{
+      "attributes": {"POSITION": 0},
+      "indices": 1,
+      "extensions": {
+        "KHR_draco_mesh_compression": {
+          "bufferView": 0,
+          "attributes": {"POSITION": 0}
+        }
+      }
+    }]
+  }],
+  "accessors": [
+    {"componentType": 5126, "count": 4, "max": [1, 1, 1], "min": [0, 0, 0], "type": "VEC3"},
+    {"componentType": 5123, "count": 6, "type": "SCALAR"}
+  ],
+  "bufferViews": [{"buffer": 0, "byteLength": 76, "byteOffset": 0}],
+  "buffers": [{
+    "byteLength": 76,
+    "uri": "data:application/octet-stream;base64,RFJBQ08CAgEBAAAABAIAAgAAAR//AREB/wAAAQAJAwAAAgEBAQADAwEQATADAFCCSiQFAAAAAP8/AAAAAAAAAAAAAAAAAIAAAIA/Dg=="
+  }]
+}
