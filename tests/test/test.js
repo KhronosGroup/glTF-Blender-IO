@@ -3725,6 +3725,28 @@ describe('Exporter', function () {
             describe(blenderVersion + '_roundtrip_results', function () {
                 let outDirName = 'out' + blenderVersion;
 
+                it('roundtrips camera clip distances with a non-default unit scale', function () {
+                    let dir = '27_camera_unit_scale';
+                    let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
+                    let gltfPath = path.resolve(outDirPath, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                    // The source file is imported with a scene unit scale of
+                    // 0.01 (see the options file), so glTF distances are
+                    // multiplied by 100 on import. The exporter writes the
+                    // Blender camera values back out, so the roundtripped
+                    // file shows the converted values: a znear of 0.5 in the
+                    // source comes back as 50, not as 0.5.
+                    const persp = asset.cameras.filter(c => c.name === 'PerspCam')[0];
+                    assert.equalEpsilon(persp.perspective.znear, 50);
+                    assert.equalEpsilon(persp.perspective.zfar, 25000);
+
+                    const ortho = asset.cameras.filter(c => c.name === 'OrthoCam')[0];
+                    assert.equalEpsilon(ortho.orthographic.znear, 25);
+                    assert.equalEpsilon(ortho.orthographic.zfar, 50000);
+                    assert.equalEpsilon(ortho.orthographic.xmag, 200);
+                });
+
                 it('roundtrips alpha blend mode', function () {
                     let dir = '01_alpha_blend';
                     let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);

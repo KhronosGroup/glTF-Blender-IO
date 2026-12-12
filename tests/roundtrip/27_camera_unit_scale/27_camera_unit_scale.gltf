@@ -1,0 +1,54 @@
+{
+ "asset": {
+  "version": "2.0"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1,
+    2
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "camera": 0,
+   "name": "PerspNode"
+  },
+  {
+   "camera": 1,
+   "name": "OrthoNode"
+  },
+  {
+   "name": "Marker",
+   "translation": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "cameras": [
+  {
+   "type": "perspective",
+   "name": "PerspCam",
+   "perspective": {
+    "yfov": 0.7,
+    "znear": 0.5,
+    "zfar": 250.0
+   }
+  },
+  {
+   "type": "orthographic",
+   "name": "OrthoCam",
+   "orthographic": {
+    "xmag": 2.0,
+    "ymag": 2.0,
+    "znear": 0.25,
+    "zfar": 500.0
+   }
+  }
+ ]
+}
