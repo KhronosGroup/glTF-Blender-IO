@@ -16,13 +16,14 @@ import bpy
 import re
 import uuid
 import numpy as np
-from mathutils import Quaternion, Matrix, Vector
+from mathutils import Matrix, Vector
 from ...io.exp.user_extensions import export_user_extensions
 from ...io.com import gltf2_io
 from ...io.imp.gltf2_io_binary import BinaryData
 from ...io.com import constants as gltf2_io_constants
 from ...io.exp import binary_data as gltf2_io_binary_data
 from ..com.blender_default import BLENDER_GLTF_SPECIAL_COLLECTION
+from ...io.com.constants import correction_matrix
 from . import accessors as gltf2_blender_gather_accessors
 
 
@@ -125,6 +126,13 @@ class VExportNode:
     def set_blender_data(self, blender_object, blender_bone):
         self.blender_object = blender_object
         self.blender_bone = blender_bone
+
+    def needs_rotation_correction(self, export_settings):
+        """Cameras and lights need an extra rotation when converting to Y up (TRS and animations)."""
+        return export_settings['gltf_yup'] and (
+            (export_settings['gltf_cameras'] and self.blender_type == VExportNode.CAMERA) or
+            (export_settings['gltf_lights'] and self.blender_type == VExportNode.LIGHT)
+        )
 
     def recursive_display(self, tree, mode):
         if mode == "simple":
@@ -339,18 +347,8 @@ class VExportTree:
                 node.matrix_world = _rest @ _delta
                 new_delta = True
 
-            if node.blender_type == VExportNode.CAMERA and self.export_settings['gltf_cameras']:
-                if self.export_settings['gltf_yup']:
-                    correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
-                else:
-                    correction = Matrix.Identity(4).to_quaternion()
-                node.matrix_world @= correction.to_matrix().to_4x4()
-            elif node.blender_type == VExportNode.LIGHT and self.export_settings['gltf_lights']:
-                if self.export_settings['gltf_yup']:
-                    correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
-                else:
-                    correction = Matrix.Identity(4).to_quaternion()
-                node.matrix_world @= correction.to_matrix().to_4x4()
+            if node.needs_rotation_correction(self.export_settings):
+                node.matrix_world @= correction_matrix
         elif node.blender_type == VExportNode.BONE:
             if self.export_settings['gltf_rest_position_armature'] is False:
                 # Use pose bone for TRS
