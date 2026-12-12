@@ -298,6 +298,27 @@ describe('Exporter', function () {
 
                 assert.strictEqual(asset.nodes.length, 3);
             });
+            it('exports correct transforms for viewport-hidden objects', function () {
+                let gltfPath = path.resolve(outDirPath, '41_hidden_object_transform.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                const hiddenSolo = asset.nodes.filter(n => n.name === 'HiddenSolo')[0];
+                assert.ok(hiddenSolo);
+                assert.equalEpsilonArray(hiddenSolo.translation, [-3.0, 2.0, -1.0]);
+                assert.equalEpsilonArray(hiddenSolo.rotation, [0.0, -0.3826834323650898, 0.0, 0.9238795325112867]);
+                assert.equalEpsilonArray(hiddenSolo.scale, [1.0, 1.0, 2.0]);
+
+                const hiddenRoot = asset.nodes.filter(n => n.name === 'HiddenRoot')[0];
+                assert.ok(hiddenRoot);
+                assert.equalEpsilonArray(hiddenRoot.translation, [2.0, 4.0, -3.0]);
+                assert.equalEpsilonArray(hiddenRoot.rotation, [0.0, 0.25881904510252074, 0.0, 0.9659258262890683]);
+                assert.equalEpsilonArray(hiddenRoot.scale, [2.0, 2.0, 2.0]);
+
+                const visibleControl = asset.nodes.filter(n => n.name === 'VisibleControl')[0];
+                assert.ok(visibleControl);
+                assert.equalEpsilonArray(visibleControl.translation, [0.0, 1.0, 4.0]);
+                assert.equalEpsilonArray(visibleControl.rotation, [0.0, 0.13052619222005157, 0.0, 0.9914448613738104]);
+            });
 
             it('can export all collection instances', function () {
                 let gltfPath = path.resolve(outDirPath, '01_multiple_collection_instances.gltf');
