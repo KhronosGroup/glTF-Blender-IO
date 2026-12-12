@@ -3725,6 +3725,36 @@ describe('Exporter', function () {
             describe(blenderVersion + '_roundtrip_results', function () {
                 let outDirName = 'out' + blenderVersion;
 
+                it('roundtrips Draco-compressed triangle geometry', function () {
+                    const dir = '27_draco';
+                    const source = JSON.parse(fs.readFileSync(path.join('roundtrip', dir, dir + '.gltf')));
+                    const input = source.meshes[0].primitives[0];
+                    // The fixture must require Draco decoding, with no uncompressed fallback.
+                    assert(input.extensions.KHR_draco_mesh_compression);
+                    assert.strictEqual(source.accessors[input.attributes.POSITION].bufferView, undefined);
+                    assert.strictEqual(source.accessors[input.indices].bufferView, undefined);
+
+                    const gltfPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+                    assert.strictEqual(asset.meshes.length, 1);
+                    assert.strictEqual(asset.meshes[0].primitives.length, 1);
+                    const primitive = asset.meshes[0].primitives[0];
+                    const buffers = {};
+                    const positions = getAccessorData(gltfPath, asset, primitive.attributes.POSITION, buffers);
+                    const indices = getAccessorData(gltfPath, asset, primitive.indices, buffers);
+
+                    // Compare the two faces independently of vertex and triangle order.
+                    const triangles = [];
+                    for (let i = 0; i < indices.length; i += 3) {
+                        const face = indices.slice(i, i + 3).map(index => positions.slice(3 * index, 3 * index + 3));
+                        triangles.push(face.sort());
+                    }
+                    assert.deepStrictEqual(triangles.sort(), [
+                        [[0, 0, 0], [0, 1, 0], [1, 0, 0]],
+                        [[0, 0, 1], [0, 1, 0], [1, 0, 0]]
+                    ]);
+                });
+
                 it('roundtrips alpha blend mode', function () {
                     let dir = '01_alpha_blend';
                     let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
