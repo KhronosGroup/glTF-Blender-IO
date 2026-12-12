@@ -3725,6 +3725,27 @@ describe('Exporter', function () {
             describe(blenderVersion + '_roundtrip_results', function () {
                 let outDirName = 'out' + blenderVersion;
 
+                it('roundtrips animation extras across Action slots', function () {
+                    const dir = '27_animation_extras';
+                    const gltfPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+                    const animations = Object.fromEntries(asset.animations.map(animation => [animation.name, animation]));
+                    assert.deepStrictEqual(animations.Shared.extras, { fixture: 'synthetic', value: 42 });
+                    assert.deepStrictEqual(animations.Single.extras, { label: 'single' });
+                    assert.strictEqual(new Set(animations.Shared.channels.map(channel => channel.target.node)).size, 2);
+                });
+
+                it('roundtrips extras on a pointer animation', function () {
+                    const dir = '28_animation_pointer_extras';
+                    const gltfPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+                    const animation = asset.animations.find(animation => animation.name === 'CameraAnimation');
+
+                    assert.deepStrictEqual(animation.extras, { fixture: 'synthetic', value: 42 });
+                    assert.ok(animation.channels.some(channel =>
+                        channel.target.extensions?.KHR_animation_pointer?.pointer === '/cameras/0/perspective/yfov'));
+                });
+
                 it('roundtrips alpha blend mode', function () {
                     let dir = '01_alpha_blend';
                     let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
