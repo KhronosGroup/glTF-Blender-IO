@@ -1,0 +1,1 @@
+--export-extras --export-pointer-animation --export-cameras

@@ -3706,15 +3706,6 @@ describe('Exporter', function () {
                 });
             });
 
-            it('imports extras on a pointer animation Action', function (done) {
-                const { execFile } = require('child_process');
-                execFile(blenderVersion, [
-                    '-b', '--addons', 'io_scene_gltf2', '--python-exit-code', '1',
-                    '--python', 'check_pointer_animation_extras.py', '--',
-                    'fixtures/animation_pointer_extras.gltf'
-                ], done);
-            });
-
             describe(blenderVersion + '_roundtrip_results', function () {
                 let outDirName = 'out' + blenderVersion;
 
@@ -3726,6 +3717,17 @@ describe('Exporter', function () {
                     assert.deepStrictEqual(animations.Shared.extras, { fixture: 'synthetic', value: 42 });
                     assert.deepStrictEqual(animations.Single.extras, { label: 'single' });
                     assert.strictEqual(new Set(animations.Shared.channels.map(channel => channel.target.node)).size, 2);
+                });
+
+                it('roundtrips extras on a pointer animation', function () {
+                    const dir = '28_animation_pointer_extras';
+                    const gltfPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+                    const animation = asset.animations.find(animation => animation.name === 'CameraAnimation');
+
+                    assert.deepStrictEqual(animation.extras, { fixture: 'synthetic', value: 42 });
+                    assert.ok(animation.channels.some(channel =>
+                        channel.target.extensions?.KHR_animation_pointer?.pointer === '/cameras/0/perspective/yfov'));
                 });
 
                 it('roundtrips alpha blend mode', function () {
