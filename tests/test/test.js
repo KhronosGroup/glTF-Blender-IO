@@ -292,6 +292,24 @@ describe('Exporter', function () {
             let outDirName = 'out' + blenderVersion;
             let outDirPath = path.resolve(OUT_PREFIX, 'scenes', outDirName);
 
+            it('keeps the armature object when a neutral bone is needed', function () {
+                let gltfPath = path.resolve(outDirPath, '40_remove_armature_neutral_bone.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                // Only half of the cube vertices are assigned to the bone,
+                // so a neutral bone is created. It has to sit under the
+                // armature node, so the armature object is kept even
+                // though removal was requested in the scene settings.
+                const armNode = asset.nodes.filter(n => n.name === 'Arm')[0];
+                assert.ok(armNode !== undefined);
+                assert.strictEqual(asset.skins.length, 1);
+                assert.strictEqual(asset.skins[0].joints.length, 2);
+                const jointNames = asset.skins[0].joints.map(j => asset.nodes[j].name);
+                assert.ok(jointNames.includes('Bone'));
+                assert.ok(armNode.children !== undefined);
+                assert.ok(armNode.children.includes(asset.skins[0].joints[0]));
+            });
+
             it('can export a linked (to other file) collection', function () {
                 let gltfPath = path.resolve(outDirPath, '01_linked_collection.gltf');
                 const asset = JSON.parse(fs.readFileSync(gltfPath));
