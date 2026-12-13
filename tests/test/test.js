@@ -2136,6 +2136,22 @@ describe('Exporter', function () {
                 }
             });
 
+            it('exports grayscale images in WebP mode', function () {
+                let gltfPath_1 = path.resolve(outDirPath, '32_webp_mode_webp_grayscale.gltf');
+                var asset = JSON.parse(fs.readFileSync(gltfPath_1));
+
+                // One 8-bit and one 16-bit grayscale PNG, each used as a base color
+                assert.strictEqual(asset.images.length, 2);
+                for (const material of asset.materials) {
+                    const texture = asset.textures[material.pbrMetallicRoughness.baseColorTexture.index];
+                    const image = asset.images[texture.extensions.EXT_texture_webp.source];
+                    assert.strictEqual(image.mimeType, 'image/webp');
+                    const data = fs.readFileSync(path.resolve(outDirPath, image.uri));
+                    assert.strictEqual(data.toString('latin1', 0, 4), 'RIFF');
+                    assert.strictEqual(data.toString('latin1', 8, 12), 'WEBP');
+                }
+            });
+
             it('exports KTX2 mode', function () {
                 let gltfPath_1 = path.resolve(outDirPath, '32_ktx2_mode_ktx2.gltf');
                 var asset = JSON.parse(fs.readFileSync(gltfPath_1));

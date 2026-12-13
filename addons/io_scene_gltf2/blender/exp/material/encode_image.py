@@ -463,6 +463,12 @@ class ExportImage:
 
 def _encode_temp_image(tmp_image: bpy.types.Image, file_format: str, is_data: bool, export_settings) -> bytes:
 
+    if file_format == "WEBP" and _is_single_channel(tmp_image):
+        # Blender saves a grayscale image with one channel, which WebP can't store
+        with TmpImageGuard() as guard:
+            make_temp_rgb_copy(guard, src_image=tmp_image)
+            return _encode_temp_image(guard.image, file_format, is_data, export_settings)
+
     if file_format != "KTX2":
 
         with tempfile.TemporaryDirectory() as tmpdirname:
@@ -549,3 +555,26 @@ def make_temp_image_copy(guard: TmpImageGuard, src_image: bpy.types.Image):
         tmp_buf = np.empty(src_image.size[0] * src_image.size[1] * 4, np.float32)
         src_image.pixels.foreach_get(tmp_buf)
         tmp_image.pixels.foreach_set(tmp_buf)
+
+
+def _is_single_channel(image: bpy.types.Image) -> bool:
+    # depth is bits per pixel, and a float buffer holds 32 bits per channel
+    return image.depth == (32 if image.is_float else 8)
+
+
+def make_temp_rgb_copy(guard: TmpImageGuard, src_image: bpy.types.Image):
+    """Makes a temporary RGB copy of src_image, with the same pixels. Will be cleaned up with guard."""
+    width, height = src_image.size
+    # Pixels of a float image are scene linear unless it holds data, so the copy
+    # only needs the same buffer type and data flag to be saved the same way.
+    guard.image = bpy.data.images.new(
+        "##gltf-export:tmp-image##",
+        width=width,
+        height=height,
+        float_buffer=src_image.is_float,
+        is_data=src_image.colorspace_settings.is_data,
+    )
+
+    tmp_buf = np.empty(width * height * 4, np.float32)
+    src_image.pixels.foreach_get(tmp_buf)
+    guard.image.pixels.foreach_set(tmp_buf)
