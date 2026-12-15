@@ -12,8 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import sys
 from urllib.parse import unquote, quote
-from os.path import normpath
+from os.path import abspath, normpath
 from os import sep
 
 
@@ -27,3 +28,21 @@ def path_to_uri(path):
     path = normpath(path)
     path = path.replace(sep, '/')
     return quote(path)
+
+
+def long_path(path):
+    """
+    Make a path that Windows can open even when it reaches MAX_PATH.
+
+    Blender is not long path aware, so Windows refuses paths of 260 characters
+    or more (248 for directories) unless they are absolute and start with \\\\?\\.
+    """
+    if sys.platform != 'win32':
+        return path
+    full_path = abspath(path)
+    # abspath drops a trailing separator, which Windows still counts
+    if len(full_path) < 247 or full_path.startswith(('\\\\?\\', '\\\\.\\')):
+        return path
+    if full_path.startswith('\\\\'):
+        return '\\\\?\\UNC\\' + full_path[2:]
+    return '\\\\?\\' + full_path

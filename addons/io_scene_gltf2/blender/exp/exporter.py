@@ -20,7 +20,7 @@ from typing import List
 from ... import get_version_string
 from ...io.com import gltf2_io, gltf2_io_extensions
 from ...io.exp.meshopt import MeshoptEncoder
-from ...io.com.path import uri_to_path
+from ...io.com.path import long_path, uri_to_path
 from ...io.com.constants import ComponentType, DataType
 from ...io.exp import binary_data as gltf2_io_binary_data, buffer as gltf2_io_buffer, image_data as gltf2_io_image_data
 from ...io.exp.user_extensions import export_user_extensions
@@ -143,7 +143,7 @@ class GlTF2Exporter:
             if is_glb:
                 uri = None
             elif output_path and buffer_name:
-                with open(output_path + uri_to_path(buffer_name), 'wb') as f:
+                with open(long_path(output_path + uri_to_path(buffer_name)), 'wb') as f:
                     f.write(buffer_to_use.to_bytes())
                 uri = buffer_name
             else:
@@ -211,11 +211,11 @@ class GlTF2Exporter:
         output_path = self.export_settings['gltf_texturedirectory']
 
         if self.__images:
-            os.makedirs(output_path, exist_ok=True)
+            os.makedirs(long_path(output_path), exist_ok=True)
 
         for name, image in self.__images.items():
             dst_path = os.path.join(self.export_settings['gltf_filedirectory'], uri_to_path(image.uri))
-            with open(dst_path, 'wb') as f:
+            with open(long_path(dst_path), 'wb') as f:
                 f.write(image.data)
 
     def manage_gpu_instancing(self, node, also_mesh=False):
