@@ -330,6 +330,22 @@ describe('Exporter', function () {
                 assert(fs.existsSync(path.resolve(outDirPath, '01_principled_normal.png')));
             });
 
+            it('does not export a Bump height map as a normal map', function () {
+                let gltfPath = path.resolve(outDirPath, '01_bump_normal_map.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                // Height texture -> Bump -> Normal, without a Normal Map node
+                const bumpOnly = asset.materials.find(m => m.name === 'BumpOnly');
+                assert.strictEqual(bumpOnly.normalTexture, undefined);
+
+                // Normal Map -> Bump.Normal, height texture -> Bump.Height
+                const normalMapAndBump = asset.materials.find(m => m.name === 'NormalMapAndBump');
+                const textureIndex = normalMapAndBump.normalTexture.index;
+                const imageIndex = asset.textures[textureIndex].source;
+                assert.strictEqual(asset.images[imageIndex].uri, '01_principled_normal.png');
+                assert.strictEqual(normalMapAndBump.normalTexture.scale, 0.5);
+            });
+
             it('can export an emissive map from the Emission node', function () {
                 let gltfPath = path.resolve(outDirPath, '01_principled_material.gltf');
                 const asset = JSON.parse(fs.readFileSync(gltfPath));
@@ -3644,6 +3660,64 @@ describe('Exporter', function () {
                 assert.ok(armatureNode);
                 assert.ok(asset.skins[0].joints.every(index => armatureNode.children.includes(index)));
                 assert.strictEqual(asset.nodes.some(node => node.name === 'Root'), false);
+            });
+
+            it('does not apply camera/light rotation correction to animation when Y Up disabled (sampled)', function () {
+                let gltfPath = path.resolve(outDirPath, '40_camera_light_anim_no_yup.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                // First, get index of the camera and light nodes in asset.nodes array
+                const camera = asset.nodes.map((element, index) => index).filter(index => asset.nodes[index].name === 'Camera')[0];
+                const light = asset.nodes.map((element, index) => index).filter(index => asset.nodes[index].name === 'Light')[0];
+
+                let bufferCache = {};
+
+                for (const node of [camera, light]) {
+                    const rotation_animation = asset.animations.filter(
+                        a => a.channels.filter(c => c.target.node === node && c.target.path === "rotation").length > 0)[0];
+                    const rotation_channel = rotation_animation.channels.filter(
+                        c => c.target.node === node && c.target.path === "rotation")[0];
+                    const rotation_sampler = rotation_animation.samplers[rotation_channel.sampler];
+
+                    // The animation is sampled on each frame
+                    assert.strictEqual(asset.accessors[rotation_sampler.input].count, 10);
+
+                    const rotation_data = getAccessorData(gltfPath, asset, rotation_sampler.output, bufferCache);
+
+                    // The -90 degree X axis correction for cameras and lights must not be
+                    // applied to the animation keyframes when Y up is disabled
+                    assert.equalEpsilonArray(rotation_data.slice(0, 4), [0, 0, 0, 1]);
+                    assert.equalEpsilonArray(rotation_data.slice(rotation_data.length - 4), [0, 0, 0.7071068, 0.7071068]);
+                }
+            });
+
+            it('does not apply camera/light rotation correction to animation when Y Up disabled (not sampled)', function () {
+                let gltfPath = path.resolve(outDirPath, '40_camera_light_anim_no_yup_not_sampled.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                // First, get index of the camera and light nodes in asset.nodes array
+                const camera = asset.nodes.map((element, index) => index).filter(index => asset.nodes[index].name === 'Camera')[0];
+                const light = asset.nodes.map((element, index) => index).filter(index => asset.nodes[index].name === 'Light')[0];
+
+                let bufferCache = {};
+
+                for (const node of [camera, light]) {
+                    const rotation_animation = asset.animations.filter(
+                        a => a.channels.filter(c => c.target.node === node && c.target.path === "rotation").length > 0)[0];
+                    const rotation_channel = rotation_animation.channels.filter(
+                        c => c.target.node === node && c.target.path === "rotation")[0];
+                    const rotation_sampler = rotation_animation.samplers[rotation_channel.sampler];
+
+                    // Only the 2 keyframed values are exported
+                    assert.strictEqual(asset.accessors[rotation_sampler.input].count, 2);
+
+                    const rotation_data = getAccessorData(gltfPath, asset, rotation_sampler.output, bufferCache);
+
+                    // The -90 degree X axis correction for cameras and lights must not be
+                    // applied to the animation keyframes when Y up is disabled
+                    assert.equalEpsilonArray(rotation_data.slice(0, 4), [0, 0, 0, 1]);
+                    assert.equalEpsilonArray(rotation_data.slice(rotation_data.length - 4), [0, 0, 0.7071068, 0.7071068]);
+                }
             });
 
         });

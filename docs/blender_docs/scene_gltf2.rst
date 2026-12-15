@@ -6,7 +6,7 @@ glTF 2.0
 .. reference::
 
    :Category: Import-Export
-   :Menu:      :menuselection:`File --> Import/Export --> glTF 2.0 (.glb, .gltf)`
+   :Menu:      :menuselection:`File --> Import/Export --> glTF 2.0 (.glb/.gltf)`
 
 
 Enabling Add-on
@@ -30,6 +30,7 @@ such as Unity3D, Unreal Engine 4, and Godot.
 This importer/exporter supports the following glTF 2.0 features:
 
 - Meshes
+- Gaussian Splatting (via ``KHR_gaussian_splatting``, import only for now)
 - Materials (Principled BSDF) and Shadeless (Unlit)
 - Textures
 - Cameras
@@ -417,13 +418,18 @@ Iridescence
 Iridescence can be exported using the ``KHR_materials_iridescence`` extension.
 Data will be exported using the following nodes:
 
-- Iridescence Thickness Maximum can be plugged into the Thickness socket of custom group node ``glTF Material Output``. If a texture is used, it must be plugged on (``R``) Red channel of the image.
+- Iridescence Thickness Maximum can be plugged into the
+  Thickness socket of custom group node ``glTF Material Output``.
+  If a texture is used, it must be plugged on (``R``) Red channel of the image.
 - Iridescence IOR can be plugged into the Thin Film IOR socket of Principled BSDF node.
 - Iridescence Factor can be plugged into the thickness socket of Principled BSDF node.
-- Iridescence Maximum Thickness can be plugged into the Iridescence Thickness Maximum socket of custom group node ``glTF Material Output``
+- Iridescence Maximum Thickness can be plugged into the Iridescence Thickness Maximum socket of custom
+  group node ``glTF Material Output``
 
-- Texture for Iridescence Factor can be plugged on (``R``) Red channel of an image plugged into this socket. You can use a Multiply node to multiply this texture with the Iridescence Factor value.
-- Texture for Iridescence Thickness can be plugged on (``G``) Green channel of an image, used as a mix factor for thickness between Minimum and Maximum thickness.
+- Texture for Iridescence Factor can be plugged on (``R``) Red channel of an image plugged into this socket.
+  You can use a Multiply node to multiply this texture with the Iridescence Factor value.
+- Texture for Iridescence Thickness can be plugged on (``G``) Green channel of an image,
+  used as a mix factor for thickness between Minimum and Maximum thickness.
 
 
 .. figure:: /images/addons_import-export_scene-gltf2_material-iridescence.png
@@ -622,11 +628,13 @@ Light Color
 -----------
 
 The color of a glTF light is determined by the product of:
-- The color field on the light object, and
-- The color output of an Emission shader node, if the light is using nodes and has an Emission shader connected to its output.
 
-If you are using EEVEE render engine, only the color field on the light object is used, and Emission shader node is ignored.
-(This reflects Viewport rendering)
+- The color field on the light object, and
+- The color output of an Emission shader node,
+  if the light is using nodes and has an Emission shader connected to its output.
+
+If you are using EEVEE render engine, only the color field on the light object is used,
+and Emission shader node is ignored. (This reflects Viewport rendering)
 
 
 Light Intensity
@@ -635,7 +643,8 @@ Light Intensity
 For Sun lights, the intensity is determined by the strength field on the light object.
 For Point and Spot lights, the intensity can also be determined by the Strength socket of a Light Falloff Node.
 
-If you are using EEVEE render engine, the node setup will be ignored, and only the strength field on the light object is used.
+If you are using EEVEE render engine, the node setup will be ignored,
+and only the strength field on the light object is used.
 
 
 Extensions
@@ -669,7 +678,11 @@ are supported directly by this add-on:
 - ``EXT_mesh_gpu_instancing``
 - ``EXT_meshopt_compression``
 - ``KHR_meshopt_compression``
+- ``KHR_node_visibility``
 - ``KHR_animation_pointer``
+- ``EXT_texture_webp``
+- ``KHR_texture_basisu``
+- ``KHR_gaussian_splatting``
 
 .. rubric:: Export
 
@@ -691,6 +704,23 @@ are supported directly by this add-on:
 - ``EXT_meshopt_compression``
 - ``KHR_meshopt_compression``
 - ``KHR_animation_pointer``
+- ``EXT_texture_webp``
+- ``KHR_texture_basisu``,
+- ``KHR_node_visibility``
+
+
+
+KHR_node_visibility
+-------------------
+
+Using ``KHR_node_visibility`` extension, for importer and exporter
+
+Blender is not fully compatible with this extension:
+- In glTF, the visibility of a node is recursively propagated to its children.
+- Blender does not support this behavior, so visibility may not be accurately represented for nested nodes during export.
+- We manually propagate visibility to recursives children nodes to approximate the glTF behavior during import.
+
+``KHR_animation_pointer`` for ``KHR_node_visibility`` is not implemented yet, neither for import nor export.
 
 Third-party glTF Extensions
 ---------------------------
@@ -849,6 +879,13 @@ This is an experimental feature.
 Custom Properties (extras in glTF) can be animated, but only for 1 composant data for now (float, int, bool).
 
 
+Gaussian Splatting
+==================
+
+The ``KHR_gaussian_splatting`` extension allows importing Gaussian Splatting assets.
+Currently, this is supported for import only.
+
+
 File Format Variations
 ======================
 
@@ -927,6 +964,8 @@ Pack Images
    Pack all images into the blend-file.
 Import WebP textures
    If a texture exists in WebP format, loads the WebP texture instead of the fallback png/jpg one.
+Import KTX textures
+   If a texture exists in KTX format, loads the KTX texture instead of the fallback png/jpg one.
 Import unused Materials & Textures
    Import all materials and textures, even if they are not used in the scene.
 
@@ -1021,8 +1060,7 @@ Data - Scene Graph
 Geometry Nodes Instances
    Export Geometry nodes instances. This feature is experimental.
 
-GPU Instances
-   Export using ``EXT_mesh_gpu_instancing`` extensions.
+
 
 Flatten Object Hierarchy
    Useful in case of non-decomposable TRS matrix. Only skinned meshes will stay children of armature.
@@ -1031,6 +1069,14 @@ Full Collection Hierarchy
    Export collections as empty, keeping full hierarchy. If an object is in multiple collections,
    it will be exported only once, in the first collection it is found.
 
+Data - Scene Graph - Extensions
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+GPU Instances
+   Export using ``EXT_mesh_gpu_instancing`` extensions.
+
+Node Visibility
+   Export using ``KHR_node_visibility`` extension.
 
 Data - Mesh
 ^^^^^^^^^^^
@@ -1096,10 +1142,12 @@ Images
    If None is chosen, materials are exported without textures.
 Image Quality
    When exporting jpeg or WebP files, the quality of the exported file.
-Create WebP
-   Creates WebP textures for every textures, in addition to the existing texture.
+Create Compressed Images
+   Creates WebP or KTX textures for every textures, in addition to the existing texture.
    For already WebP textures, nothing happens.
-WebP fallback
+Compressed images Type
+   Choose the type of compressed images to create: WebP or KTX.
+Compressed Images Fallback
    For all WebP textures, create a png fallback texture.
 Unused images
    Export images that are not used in any material.
@@ -1257,6 +1305,7 @@ Sampling Interpolation Fallback
 
 Animation - Pointer
 ^^^^^^^^^^^^^^^^^^^
+
 This enables to export some of the materials, light & camera property animations that are valid in glTF.
 
 Animation Pointer (Experimental)
@@ -1293,8 +1342,29 @@ See :doc:`/scene_layout/collections/collections` for more information about coll
 Here are the options & specificity for collection export:
 
 - Include part of options are not available for collection exporter (like every other exporter).
-- Option to export at collection center (at center of mass of all root objects of the collection).
 - Custom Properties of the collection are exported as Scene glTF extras.
+
+The *Collection* panel contains options for choosing the exported scene origin.
+These options are only available for collection exporters, not in the file browser export dialog.
+
+Collection Center
+   Determines which position becomes the origin of the exported scene.
+   Exported root objects are translated relative to this position without changing their rotation or scale.
+
+   :World Origin:
+      Uses the Blender world origin, preserving the objects' world-space positions.
+   :Center of Mass:
+      Uses the average world-space position of the exported root objects' origins.
+      This is not weighted by object mass or based on geometry bounds.
+   :Object Position:
+      Uses the world-space position of the object specified by *Center Object*.
+   :Instance Offset:
+      Uses the collection's :ref:`Instance Offset <bpy.types.Collection.instance_offset>`.
+
+Center Object :guilabel:`Object Position`
+   Object in the current scene whose position becomes the exported scene origin.
+   Only the object's position is used; its rotation and scale do not affect the origin.
+   If no valid object is specified, the world origin is used.
 
 
 Contributing
