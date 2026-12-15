@@ -62,6 +62,9 @@ try:
 
     bpy.ops.export_scene.gltf(
         export_format=export_format,
+        export_extras='--export-extras' in argv,
+        export_pointer_animation='--export-pointer-animation' in argv,
+        export_cameras='--export-cameras' in argv,
         filepath=os.path.join(output_dir, path_parts[1]),
         export_shared_accessors=export_shared_accessors,
         export_tangents=export_tangent,
