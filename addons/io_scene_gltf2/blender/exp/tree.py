@@ -670,25 +670,28 @@ class VExportTree:
         else:
             return self.nodes[uuid].all_bones
 
-    def get_root_bones_uuid(self, uuid, cache=True):  # For armature only
-        if not hasattr(self.nodes[uuid], "root_bones_uuid"):
-            if self.nodes[uuid].blender_type == VExportNode.ARMATURE:
-                all_armature_children = self.nodes[uuid].children
-                root_bones_uuid = [
-                    c for c in all_armature_children if self.nodes[c].blender_type == VExportNode.BONE]
-                if self.export_settings['gltf_def_bones'] is True:
-                    root_bones_uuid = [
-                        c for c in root_bones_uuid if self.nodes[c].use_deform is True]
-                if cache:
-                    self.nodes[uuid].root_bones_uuid = root_bones_uuid
-                # in case of caching (first call), we return the value even if not needed
-                # (because we call the function only to cache the value)
-                return root_bones_uuid
-            else:
-                self.nodes[uuid].root_bones_uuid = []
-                return []
-        else:
-            return self.nodes[uuid].root_bones_uuid
+    def get_root_bones_uuid(self, uuid, cache=True, *, before_filter=False):
+        armature = self.nodes[uuid]
+        if cache and hasattr(armature, "root_bones_uuid"):
+            return armature.root_bones_uuid
+
+        def iter_root_bones(children):
+            for child_uuid in children:
+                bone = self.nodes[child_uuid]
+                if bone.blender_type != VExportNode.BONE:
+                    continue
+                if self.export_settings['gltf_def_bones'] is False or bone.use_deform is True:
+                    yield child_uuid
+                elif before_filter:
+                    if any(self.nodes[c].blender_type != VExportNode.BONE for c in bone.children):
+                        yield child_uuid
+                    else:
+                        yield from iter_root_bones(bone.children)
+
+        roots = list(iter_root_bones(armature.children)) if armature.blender_type == VExportNode.ARMATURE else []
+        if cache:
+            armature.root_bones_uuid = roots
+        return roots
 
     def get_all_node_of_type(self, node_type):
         return [n.uuid for n in self.nodes.values() if n.blender_type == node_type]
@@ -842,6 +845,17 @@ class VExportTree:
             # Modify parent uuid
             self.nodes[uuid].parent_uuid = parent_kept_uuid
 
+            if self.export_settings['gltf_armature_object_remove'] is True \
+                    and self.nodes[uuid].blender_type == VExportNode.BONE \
+                    and (parent_kept_uuid is None
+                         or self.nodes[parent_kept_uuid].blender_type != VExportNode.BONE):
+                # The armature is kept internally to gather skins, even when it is
+                # omitted from the exported scene. A bone promoted past a
+                # filtered root still needs to be a root joint of that skin.
+                armature_uuid = self.nodes[uuid].armature
+                if uuid not in self.nodes[armature_uuid].children:
+                    self.nodes[armature_uuid].children.append(uuid)
+
         for child in children:
             self.recursive_filter(child, new_parent_kept_uuid)
 
@@ -863,7 +877,7 @@ class VExportTree:
                 # that case, even if this is not a def bone
                 if len([c for c in self.nodes[uuid].children if self.nodes[c].blender_type != VExportNode.BONE]) != 0:
                     return
-                self.nodes[uuid].is_filtered = True
+                self.nodes[uuid].flag_status.is_filtered = True
 
     def node_filter_inheritable_is_kept(self, uuid, in_instance=False):
 
@@ -1168,9 +1182,8 @@ class VExportTree:
         # If user requested to remove armature, we need to check if it is possible
         # It is impossible to remove it if armature has multiple root bones. (glTF validator error)
         # Currently, we manage it at export level, not at each armature level
-        for arma_uuid in [n for n in self.nodes.keys() if self.nodes[n].blender_type == VExportNode.ARMATURE]:
-            # Do not cache bones here, as we will filter them later, so the cache will be wrong
-            if len(self.get_root_bones_uuid(arma_uuid, cache=False)) > 1:
+        for arma_uuid in self.get_all_node_of_type(VExportNode.ARMATURE):
+            if len(self.get_root_bones_uuid(arma_uuid, cache=False, before_filter=True)) > 1:
                 # We can't remove armature
                 self.export_settings['gltf_armature_object_remove'] = False
                 self.export_settings['log'].warning(
