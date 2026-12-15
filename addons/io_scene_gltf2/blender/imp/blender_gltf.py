@@ -15,6 +15,7 @@
 import bpy
 from mathutils import Vector, Quaternion, Matrix
 from ...io.imp.user_extensions import import_user_extensions
+from ...io.com.constants import correction_quaternion_inverse
 from ..com.gltf2_blender_utils import find_unused_name
 from .scene import BlenderScene
 from .material import BlenderMaterial
@@ -118,7 +119,7 @@ class BlenderGlTF():
             # glTF after Yup2Zup: right = +X, forward = +Y, up = +Z
             # Blender: right = +X, forward = -Z, up = +Y
             # Need to carry Blender --> glTF after Yup2Zup
-            gltf.camera_correction = Quaternion((2**0.5 / 2, 2**0.5 / 2, 0.0, 0.0))
+            gltf.camera_correction = correction_quaternion_inverse
 
         else:
             def convert_loc(x): return Vector(x)

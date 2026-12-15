@@ -17,6 +17,7 @@ import math
 from mathutils import Matrix, Vector, Quaternion, Euler
 
 from .data_path import get_target_property_name
+from ...io.com.constants import correction_matrix
 
 
 def list_to_mathutils(values: typing.List[float], data_path: str) -> typing.Union[Vector, Quaternion, Euler]:
@@ -133,10 +134,9 @@ def transform(v: typing.Union[Vector, Quaternion], data_path: str, transform: Ma
 def transform_location(location: Vector, transform: Matrix = Matrix.Identity(4),
                        need_rotation_correction: bool = False) -> Vector:
     """Transform location."""
-    correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
     m = Matrix.Translation(location)
     if need_rotation_correction:
-        m @= correction.to_matrix().to_4x4()
+        m @= correction_matrix
     m = transform @ m
     return m.to_translation()
 
@@ -145,10 +145,9 @@ def transform_rotation(rotation: Quaternion, transform: Matrix = Matrix.Identity
                        need_rotation_correction: bool = False) -> Quaternion:
     """Transform rotation."""
     rotation.normalize()
-    correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
     m = rotation.to_matrix().to_4x4()
     if need_rotation_correction:
-        m @= correction.to_matrix().to_4x4()
+        m @= correction_matrix
     m = transform @ m
     return m.to_quaternion()
 

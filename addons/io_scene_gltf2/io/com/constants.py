@@ -14,6 +14,12 @@
 
 from enum import IntEnum
 
+from mathutils import Quaternion
+
+correction_quaternion = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0)).freeze()
+correction_quaternion_inverse = correction_quaternion.conjugated().freeze()
+correction_matrix = correction_quaternion.to_matrix().to_4x4().freeze()
+
 
 class ComponentType(IntEnum):
     Byte = 5120

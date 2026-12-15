@@ -21,7 +21,6 @@ from ......io.exp import binary_data as gltf2_io_binary_data
 from ......io.exp.meshopt import MeshoptEncoder
 from ......io.exp.user_extensions import export_user_extensions
 from .....com import gltf2_blender_math
-from ....tree import VExportNode
 from ....cache import cached
 from ....accessors import gather_accessor
 from .keyframes import gather_object_sampled_keyframes
@@ -131,12 +130,7 @@ def __convert_keyframes(obj_uuid: str, channel: str, keyframes, action_name: str
 
     transform = mathutils.Matrix.Identity(4)
 
-    need_rotation_correction = is_yup and (
-        (export_settings['gltf_cameras'] and
-         export_settings['vtree'].nodes[obj_uuid].blender_type == VExportNode.CAMERA) or
-        (export_settings['gltf_lights'] and
-         export_settings['vtree'].nodes[obj_uuid].blender_type == VExportNode.LIGHT)
-    )
+    need_rotation_correction = export_settings['vtree'].nodes[obj_uuid].needs_rotation_correction(export_settings)
 
     values = []
     for keyframe in keyframes:
