@@ -22,6 +22,7 @@ import traceback
 
 from ...io.exp import export as gltf2_io_export
 from ...io.exp import draco as gltf2_io_draco_compression_extension
+from ...io.com.path import long_path
 from ...io.exp.user_extensions import export_user_extensions
 from ..com import json_util
 from . import gather as gltf2_blender_gather
@@ -69,11 +70,11 @@ def __export(export_settings):
     __gather_gltf(exporter, export_settings)
 
     # If the directory does not exist, create it
-    if not os.path.isdir(export_settings['gltf_filedirectory']):
-        os.makedirs(export_settings['gltf_filedirectory'])
+    if not os.path.isdir(long_path(export_settings['gltf_filedirectory'])):
+        os.makedirs(long_path(export_settings['gltf_filedirectory']))
     if export_settings['gltf_format'] == "GLTF_SEPARATE" \
-            and not os.path.isdir(export_settings['gltf_texturedirectory']):
-        os.makedirs(export_settings['gltf_texturedirectory'])
+            and not os.path.isdir(long_path(export_settings['gltf_texturedirectory'])):
+        os.makedirs(long_path(export_settings['gltf_texturedirectory']))
 
     buffer = __create_buffer(exporter, export_settings)
     exporter.finalize_images()
@@ -446,8 +447,8 @@ def __postprocess_with_gltfpack(export_settings):
     gltf_file_extension = os.path.splitext(os.path.basename(gltf_file_path))[1]
     gltf_file_directory = os.path.dirname(gltf_file_path)
     gltf_output_file_directory = os.path.join(gltf_file_directory, "gltfpacked")
-    if (os.path.exists(gltf_output_file_directory) is False):
-        os.makedirs(gltf_output_file_directory)
+    if (os.path.exists(long_path(gltf_output_file_directory)) is False):
+        os.makedirs(long_path(gltf_output_file_directory))
 
     gltf_input_file_path = gltf_file_path
     gltf_output_file_path = os.path.join(gltf_output_file_directory, gltf_file_base + gltf_file_extension)
