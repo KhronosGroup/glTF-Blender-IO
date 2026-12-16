@@ -659,7 +659,23 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
     mesh.validate()
 
     if has_normals:
-        mesh.normals_split_custom_set_from_vertices(vert_normals)
+        if len(mesh.polygons) == 0 and len(vert_normals) == len(mesh.vertices):
+            # Only loose edges and/or points: there are no corners to store
+            # custom normals on, so store them on the POINT domain instead.
+            set_point_custom_normals(mesh, vert_normals)
+        else:
+            mesh.normals_split_custom_set_from_vertices(vert_normals)
+
+
+def set_point_custom_normals(mesh, vert_normals):
+    # Zero normals (from primitives without a NORMAL attribute) mean "no custom normal".
+    if not vert_normals.any():
+        return
+    attribute = mesh.attributes.get('custom_normal')
+    if attribute is not None:
+        mesh.attributes.remove(attribute)
+    attribute = mesh.attributes.new('custom_normal', 'FLOAT_VECTOR', 'POINT')
+    attribute.data.foreach_set('vector', np.ascontiguousarray(vert_normals, dtype=np.float32).reshape(-1))
 
 
 def manage_materials(gltf, pymesh, data, num_elements, on='FACE'):
