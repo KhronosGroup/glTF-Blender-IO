@@ -863,7 +863,7 @@ class VExportTree:
                 # that case, even if this is not a def bone
                 if len([c for c in self.nodes[uuid].children if self.nodes[c].blender_type != VExportNode.BONE]) != 0:
                     return
-                self.nodes[uuid].is_filtered = True
+                self.nodes[uuid].flag_status.is_filtered = True
 
     def node_filter_inheritable_is_kept(self, uuid, in_instance=False):
 
