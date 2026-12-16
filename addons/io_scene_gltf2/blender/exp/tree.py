@@ -1176,6 +1176,29 @@ class VExportTree:
                 self.export_settings['log'].warning(
                     "We can't remove armature object because some armatures have multiple root bones.")
                 break
+            if self.__needs_neutral_bone(arma_uuid):
+                # We can't remove armature, the neutral bone has to be a child of it (#2436)
+                self.export_settings['gltf_armature_object_remove'] = False
+                self.export_settings['log'].warning(
+                    "We can't remove armature object because some vertices are not assigned to any bone.")
+                break
+
+    def __needs_neutral_bone(self, arma_uuid):
+        # Same check as in PrimitiveExtract.__get_bone_data, on the source meshes
+        arma = self.nodes[arma_uuid].blender_object
+        joint_names = {b.name for b in arma.data.bones
+                       if self.export_settings['gltf_def_bones'] is False or b.use_deform}
+        for n in [n for n in self.nodes.values() if n.armature == arma_uuid
+                  and n.blender_type == VExportNode.OBJECT
+                  and n.blender_object is not None and n.blender_object.type == "MESH"]:
+            group_names = [g.name for g in n.blender_object.vertex_groups]
+            for vertex in n.blender_object.data.vertices:
+                assigned = any(ge.weight > 0.0001 and ge.group < len(group_names)
+                               and group_names[ge.group] in joint_names
+                               for ge in vertex.groups)
+                if not assigned:
+                    return True
+        return False
 
     def calculate_collection_center_barycenter(self):
         # Because we already filtered the tree, we can use all objects
