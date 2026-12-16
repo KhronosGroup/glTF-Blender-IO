@@ -48,6 +48,27 @@ class NodeFlagStatus:
         self.is_filtered = False  # use for Camera, light, or other nodes that may be filtered
 
 
+class Filtering:
+    """Base class for all node tree filter operations."""
+
+    def __init__(self, export_settings):
+        self.export_settings = export_settings
+
+    def __call__(self, node):
+        return True, True  # Keep it, and continue with children
+
+
+class DeformationOrObjectParentBone(Filtering):
+
+    def __init__(self, vtree):
+        self.vtree = vtree
+        super().__init__(vtree.export_settings)
+
+    def __call__(self, node):
+        keep_bone = self.vtree.bone_node_is_kept_with_def_bones_only(node.uuid)
+        return keep_bone, not keep_bone  # Keep it, but do not continue with children
+
+
 class VExportNode:
 
     OBJECT = 1
@@ -647,48 +668,61 @@ class VExportTree:
     def get_all_objects(self):
         return [n.uuid for n in self.nodes.values() if n.blender_type != VExportNode.BONE]
 
-    def get_all_bones(self, uuid):  # For armature only
-        if not hasattr(self.nodes[uuid], "all_bones"):
-            if self.nodes[uuid].blender_type == VExportNode.ARMATURE:
-                def recursive_get_all_bones(uuid):
-                    total = []
-                    if self.nodes[uuid].blender_type == VExportNode.BONE:
-                        total.append(uuid)
-                        for child_uuid in self.nodes[uuid].children:
-                            total.extend(recursive_get_all_bones(child_uuid))
+    def get_all_bones(self, uuid, cache=True, filter=None):  # For armature only
 
-                    return total
-
-                tot = []
-                for c_uuid in self.nodes[uuid].children:
-                    tot.extend(recursive_get_all_bones(c_uuid))
-                self.nodes[uuid].all_bones = tot
-                return tot  # Not really needed to return, we are just baking it before export really starts
-            else:
-                self.nodes[uuid].all_bones = []
-                return []
-        else:
+        if cache is True and hasattr(self.nodes[uuid], "all_bones"):
             return self.nodes[uuid].all_bones
 
-    def get_root_bones_uuid(self, uuid, cache=True):  # For armature only
-        if not hasattr(self.nodes[uuid], "root_bones_uuid"):
-            if self.nodes[uuid].blender_type == VExportNode.ARMATURE:
-                all_armature_children = self.nodes[uuid].children
+        if self.nodes[uuid].blender_type == VExportNode.ARMATURE:
+            def recursive_get_all_bones(uuid, filter):
+                total = []
+                if self.nodes[uuid].blender_type == VExportNode.BONE:
+                    keep_it, continue_with_children = filter(self.nodes[uuid])
+                    if keep_it:
+                        total.append(uuid)
+                    if not continue_with_children:
+                        return total  # No need to check children
+                    for child_uuid in self.nodes[uuid].children:
+                        total.extend(recursive_get_all_bones(child_uuid, filter))
+
+                return total
+
+            tot = []
+            if filter is None:
+                filter = Filtering(self.export_settings)  # Default filter that does nothing, so keep every bone
+            for c_uuid in self.nodes[uuid].children:
+                tot.extend(recursive_get_all_bones(c_uuid, filter))
+            if cache:
+                self.nodes[uuid].all_bones = tot
+            return tot  # Not really needed to return, we are just baking it before export really starts
+        else:
+            if cache:
+                self.nodes[uuid].all_bones = []
+            return []
+
+    def get_root_bones_uuid(self, uuid, cache=True, filter=None):  # For armature only
+
+        if cache is True and hasattr(self.nodes[uuid], "root_bones_uuid"):
+            return self.nodes[uuid].root_bones_uuid
+
+        if self.nodes[uuid].blender_type == VExportNode.ARMATURE:
+            all_armature_children = self.nodes[uuid].children
+            if filter is None:
+                # After tree node filter, so we consider all direct children of the armature as root bones
                 root_bones_uuid = [
                     c for c in all_armature_children if self.nodes[c].blender_type == VExportNode.BONE]
-                if self.export_settings['gltf_def_bones'] is True:
-                    root_bones_uuid = [
-                        c for c in root_bones_uuid if self.nodes[c].use_deform is True]
-                if cache:
-                    self.nodes[uuid].root_bones_uuid = root_bones_uuid
-                # in case of caching (first call), we return the value even if not needed
-                # (because we call the function only to cache the value)
-                return root_bones_uuid
             else:
-                self.nodes[uuid].root_bones_uuid = []
-                return []
+                # Before tree node filter : so we need to expect future roots
+                root_bones_uuid = self.get_all_bones(uuid, cache=False, filter=filter)
+            if cache:
+                self.nodes[uuid].root_bones_uuid = root_bones_uuid
+            # in case of caching (first call), we return the value even if not needed
+            # (because we call the function only to cache the value)
+            return root_bones_uuid
         else:
-            return self.nodes[uuid].root_bones_uuid
+            if cache:
+                self.nodes[uuid].root_bones_uuid = []
+            return []
 
     def get_all_node_of_type(self, node_type):
         return [n.uuid for n in self.nodes.values() if n.blender_type == node_type]
@@ -842,6 +876,16 @@ class VExportTree:
             # Modify parent uuid
             self.nodes[uuid].parent_uuid = parent_kept_uuid
 
+            # If the bone is now a Root bone, we need to add it to the armature's children list
+            if (self.nodes[uuid].blender_type == VExportNode.BONE
+                    and (
+                    parent_kept_uuid is None
+                    or self.nodes[parent_kept_uuid].blender_type != VExportNode.BONE)
+                    ):
+                armature_uuid = self.nodes[uuid].armature
+                if uuid not in self.nodes[armature_uuid].children:
+                    self.nodes[armature_uuid].children.append(uuid)
+
         for child in children:
             self.recursive_filter(child, new_parent_kept_uuid)
 
@@ -858,12 +902,14 @@ class VExportTree:
 
         # Export deform bones only
         if self.nodes[uuid].blender_type == VExportNode.BONE:
-            if self.export_settings['gltf_def_bones'] is True and self.nodes[uuid].use_deform is False:
-                # Check if bone has some objected parented to bone. We need to keep it in
-                # that case, even if this is not a def bone
-                if len([c for c in self.nodes[uuid].children if self.nodes[c].blender_type != VExportNode.BONE]) != 0:
-                    return
-                self.nodes[uuid].is_filtered = True
+            keep_bone = self.bone_node_is_kept_with_def_bones_only(uuid)
+            if self.export_settings['gltf_def_bones'] is True and not keep_bone:
+                self.nodes[uuid].flag_status.is_filtered = True
+
+    def bone_node_is_kept_with_def_bones_only(self, uuid):
+        """We keep deformation bones and bone that are object parented to it."""
+        return self.nodes[uuid].use_deform or len(
+            [c for c in self.nodes[uuid].children if self.nodes[c].blender_type != VExportNode.BONE]) != 0
 
     def node_filter_inheritable_is_kept(self, uuid, in_instance=False):
 
@@ -1170,7 +1216,8 @@ class VExportTree:
         # Currently, we manage it at export level, not at each armature level
         for arma_uuid in [n for n in self.nodes.keys() if self.nodes[n].blender_type == VExportNode.ARMATURE]:
             # Do not cache bones here, as we will filter them later, so the cache will be wrong
-            if len(self.get_root_bones_uuid(arma_uuid, cache=False)) > 1:
+            filter = DeformationOrObjectParentBone(self) if self.export_settings['gltf_def_bones'] else None
+            if len(self.get_root_bones_uuid(arma_uuid, cache=False, filter=filter)) > 1:
                 # We can't remove armature
                 self.export_settings['gltf_armature_object_remove'] = False
                 self.export_settings['log'].warning(

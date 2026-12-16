@@ -3695,6 +3695,293 @@ describe('Exporter', function () {
                 }
             });
 
+            it('All Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD_All_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 2 bones + 1 armature object + 1 mesh
+            });
+
+            it('All Bones, Remove Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD_All_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 3); // 2 bones + 1 mesh
+            });
+
+
+            it('Deformation Bones, Remove Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD_Def_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 1);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 2); // 1 bone + 1 mesh
+            });
+
+            it('Deformation Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD_Def_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 1);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 3); // 1 bone + 1 mesh + 1 armature object
+            });
+
+            it('All Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD=D_All_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 3);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 5); // 3 bones + 1 armature object + 1 mesh
+            });
+
+            it('All Bones, Remove Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD=D_All_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 3);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 3 bones + 1 mesh
+            });
+
+            it('Deformation Bones, Remove Armature Object Not Possible', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD=D_Def_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 2 bones + 1 armature object + 1 mesh
+            });
+
+            it('Deformation Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AD=D_Def_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 2 bones + 1 mesh + 1 armature object
+            });
+
+
+            it('All Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AAD-AD_All_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 5);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 7); // 5 bones + 1 armature object + 1 mesh
+            });
+
+            it('All Bones, Remove Armature Object Not Possible', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AAD-AD_All_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 5);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 7); // 5 bones + 1 mesh + 1 armature object
+            });
+
+            it('Deformation Bones, Remove Armature Object Not Possible', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AAD-AD_Def_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 2 bones + 1 armature object + 1 mesh
+            });
+
+            it('Deformation Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AAD-AD_Def_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 2 bones + 1 mesh + 1 armature object
+            });
+
+
+            it('All Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D_All_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 5); // 2 bones + 1 armature object + 1 mesh + 1 Object parented
+            });
+
+            it('All Bones, Remove Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D_All_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 2 bones + 1 mesh + 1 Object parented
+            });
+
+            it('Deformation Bones, Remove Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D_Def_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 4); // 2 bones + 1 mesh + 1 Object parented
+            });
+
+            it('Deformation Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D_Def_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 2);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 5); // 2 bones + 1 mesh + 1 armature object + 1 Object parented
+            });
+
+
+
+
+
+            it('All Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D=AD_All_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 4);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 7); // 4 bones + 1 armature object + 1 mesh + 1 Object parented
+            });
+
+            it('All Bones, Remove Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D=AD_All_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 4);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 6); // 4 bones + 1 mesh + 1 Object parented
+            });
+
+            it('Deformation Bones, Remove Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D=AD_Def_Remove.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 3);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 5); // 3 bones + 1 mesh + 1 Object parented
+            });
+
+            it('Deformation Bones, Keep Armature Object', function () {
+                const gltfPath = path.resolve(outDirPath, '41_AO=D=AD_Def_Keep.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+               // Check there is a skin node
+               assert.ok(asset.skins.length > 0);
+
+               // Check how many joints are in the skin
+               assert.equal(asset.skins[0].joints.length, 3);
+
+               // Check how many total nodes we have (to check if the armature object is kept)
+               assert.equal(asset.nodes.length, 6); // 3 bones + 1 mesh + 1 armature object + 1 Object parented
+            });
+
         });
     });
 
