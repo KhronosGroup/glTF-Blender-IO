@@ -74,8 +74,9 @@ class BlenderNodeAnim():
         keys = BinaryData.get_data_from_accessor(gltf, animation.samplers[channel.sampler].input)
         values = BinaryData.get_data_from_accessor(gltf, animation.samplers[channel.sampler].output)
 
-        if animation.samplers[channel.sampler].interpolation == "CUBICSPLINE":
-            # TODO manage tangent?
+        cubic = animation.samplers[channel.sampler].interpolation == "CUBICSPLINE"
+        tangents = None
+        if cubic and path != "translation":
             values = values[1::3]
 
         # Convert the curve from glTF to Blender.
@@ -86,6 +87,10 @@ class BlenderNodeAnim():
             num_components = 3
             values = [gltf.loc_gltf_to_blender(vals) for vals in values]
             values = vnode.base_locs_to_final_locs(values)
+            if cubic:
+                # Velocities share the axis and unit conversions, but not position offsets.
+                tangents = list(zip(values[::3], values[2::3]))
+                values = values[1::3]
 
         elif path == "rotation":
             blender_path = "rotation_quaternion"
@@ -136,6 +141,8 @@ class BlenderNodeAnim():
             if path == 'translation':
                 edit_trans, edit_rot = vnode.editbone_trans, vnode.editbone_rot
                 edit_rot_inv = edit_rot.conjugated()
+                if tangents is not None:
+                    tangents = [(edit_rot_inv @ left, edit_rot_inv @ right) for left, right in tangents]
                 values = [
                     edit_rot_inv @ (trans - edit_trans)
                     for trans in values
@@ -166,7 +173,7 @@ class BlenderNodeAnim():
 
         for i in range(0, num_components):
             coords[1::2] = (vals[i] for vals in values)
-            make_fcurve(
+            curve = make_fcurve(
                 action,
                 slot,
                 coords,
@@ -175,6 +182,17 @@ class BlenderNodeAnim():
                 group_name=group_name,
                 interpolation=animation.samplers[channel.sampler].interpolation,
             )
+
+            if curve is not None and tangents is not None:
+                # A Hermite segment has Bezier handles one third of its duration from each key.
+                points = curve.keyframe_points
+                for j in range(len(keys) - 1):
+                    dt = (keys[j + 1][0] - keys[j][0]) / 3.0
+                    left, right = points[j], points[j + 1]
+                    left.handle_right_type = right.handle_left_type = 'FREE'
+                    left.handle_right = (left.co.x + dt * fps, left.co.y + dt * tangents[j][1][i])
+                    right.handle_left = (right.co.x - dt * fps, right.co.y - dt * tangents[j + 1][0][i])
+                curve.update()
 
         import_user_extensions('gather_import_animation_channel_after_hook',
                                gltf, animation, vnode, path, channel, action)
