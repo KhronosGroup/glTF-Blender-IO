@@ -251,6 +251,13 @@ describe('General', function () {
     });
 });
 
+describe('Action filter', function () {
+    it('releases a removed action', function (done) {
+        const { exec } = require('child_process');
+        exec('blender -b --factory-startup --addons io_scene_gltf2 --python-exit-code 1 --python action_filter.py', done);
+    });
+});
+
 describe('Exporter', function () {
     let blenderSampleScenes = fs.readdirSync('scenes').filter(f => f.endsWith('.blend')).map(f => f.substring(0, f.length - 6));
 
