@@ -704,6 +704,27 @@ class SCENE_OT_gltf2_action_filter_refresh(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class SCENE_OT_gltf2_action_filter_remove(bpy.types.Operator):
+    """Remove the selected action from the filter"""
+    bl_idname = "scene.gltf2_action_filter_remove"
+    bl_label = "Remove action from filter"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        scene = bpy.data.scenes[0]
+        return hasattr(scene, "gltf_action_filter") and bool(scene.gltf_action_filter)
+
+    def execute(self, context):
+        scene = bpy.data.scenes[0]
+        index = scene.gltf_action_filter_active
+        if index < 0 or index >= len(scene.gltf_action_filter):
+            return {'CANCELLED'}
+        scene.gltf_action_filter.remove(index)
+        scene.gltf_action_filter_active = min(index, max(0, len(scene.gltf_action_filter) - 1))
+        return {'FINISHED'}
+
+
 class SCENE_UL_gltf2_filter_action(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
 
@@ -767,6 +788,7 @@ def export_panel_animation_action_filter(layout, operator):
                 "gltf_action_filter_active")
             col = row.column()
             row = col.column(align=True)
+            row.operator("scene.gltf2_action_filter_remove", icon="REMOVE", text="")
             row.operator("scene.gltf2_action_filter_refresh", icon="FILE_REFRESH", text="")
         else:
             row.label(text="No Actions in .blend file")
@@ -814,6 +836,7 @@ def unregister():
 
 def action_filter_register():
     bpy.utils.register_class(SCENE_OT_gltf2_action_filter_refresh)
+    bpy.utils.register_class(SCENE_OT_gltf2_action_filter_remove)
     bpy.utils.register_class(SCENE_UL_gltf2_filter_action)
 
 
@@ -822,6 +845,7 @@ def action_filter_unregister():
         del bpy.types.Scene.gltf_action_filter
         del bpy.types.Scene.gltf_action_filter_active
     bpy.utils.unregister_class(SCENE_UL_gltf2_filter_action)
+    bpy.utils.unregister_class(SCENE_OT_gltf2_action_filter_remove)
     bpy.utils.unregister_class(SCENE_OT_gltf2_action_filter_refresh)
 
 
