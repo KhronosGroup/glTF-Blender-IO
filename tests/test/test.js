@@ -3783,6 +3783,44 @@ describe('Exporter', function () {
             describe(blenderVersion + '_roundtrip_results', function () {
                 let outDirName = 'out' + blenderVersion;
 
+                describe('27_cubic_translation', function () {
+                    const dir = '27_cubic_translation';
+                    const gltfPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName, dir + '.gltf');
+
+                    function checkTranslation(name, first, second) {
+                        const asset = JSON.parse(fs.readFileSync(gltfPath));
+                        const node = asset.nodes.findIndex(n => n.name === name);
+                        const animation = asset.animations[0];
+                        const channel = animation.channels.find(c =>
+                            c.target.node === node && c.target.path === 'translation');
+                        assert(channel, 'Missing translation for ' + name);
+                        const sampler = animation.samplers[channel.sampler];
+                        const bufferCache = {};
+                        const times = getAccessorData(gltfPath, asset, sampler.input, bufferCache);
+                        const values = getAccessorData(gltfPath, asset, sampler.output, bufferCache);
+                        for (const [time, expected] of [[0.5, first], [1.75, second]]) {
+                            const index = times.indexOf(time);
+                            assert(index >= 0, 'Missing sample at ' + time);
+                            assert.equalEpsilonArray(values.slice(3 * index, 3 * index + 3), expected);
+                        }
+                    }
+
+                    // At each Hermite midpoint the tangent contribution is
+                    // (outgoing - incoming) * segment duration / 8. Durations are 1 and 1.5 s.
+                    it('preserves object translation tangents across unequal intervals', function () {
+                        checkTranslation('Free', [2.125, 1.25, 0.375], [-0.0625, 2.25, 0.25]);
+                    });
+
+                    it('preserves joint translation tangents under a rotated parent', function () {
+                        checkTranslation('Tip', [2.125, 1.25, 0.375], [-0.0625, 2.25, 0.25]);
+                    });
+
+                    it('keeps linear and step translations unchanged', function () {
+                        checkTranslation('Linear', [1.5, 1.5, 0.5], [0.5, 1.5, 1]);
+                        checkTranslation('Step', [1, 2, 0], [2, 1, 1]);
+                    });
+                });
+
                 it('roundtrips alpha blend mode', function () {
                     let dir = '01_alpha_blend';
                     let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
