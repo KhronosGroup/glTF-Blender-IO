@@ -1201,7 +1201,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         # If not set, get it from Blender app debug value
         export_settings['gltf_loglevel'] = self.export_loglevel
         if export_settings['gltf_loglevel'] < 0:
-            export_settings['loglevel'] = set_debug_log()
+            export_settings['gltf_loglevel'] = set_debug_log()
 
         export_settings['exported_images'] = {}
         export_settings['exported_texture_nodes'] = []
@@ -1451,7 +1451,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         export_settings['post_export_callbacks'] = post_export_callbacks
 
         # Initialize logging for export
-        export_settings['log'] = Log(export_settings['loglevel'])
+        export_settings['log'] = Log(export_settings['gltf_loglevel'])
 
         # Pre-export hook
         export_user_extensions('pre_export_hook', export_settings)
