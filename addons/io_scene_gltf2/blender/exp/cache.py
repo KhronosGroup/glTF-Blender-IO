@@ -127,6 +127,12 @@ def datacache(func):
         # 7 : export_settings
         # only_gather_provided : only_gather_provided
 
+        # Most of the calls are for data already in cache
+        try:
+            return func.__cache[args[1]][args[3]][args[6]][args[0]][args[2]][args[4]]
+        except (AttributeError, KeyError):
+            pass
+
         cache_key_args = args
         cache_key_args = args[:-1]
 

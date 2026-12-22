@@ -105,6 +105,10 @@ class GlTF2Exporter:
             gltf2_io.Skin: self.__gltf.skins,
             gltf2_io.Texture: self.__gltf.textures
         }
+        # id of each referenced property -> index in its root level array
+        self.__references = {}
+        # Number of properties already in __references, for each root level array
+        self.__references_count = {}
 
         self.__propertyTypeLookup = [
             gltf2_io.AccessorSparseIndices,
@@ -521,7 +525,22 @@ class GlTF2Exporter:
             # The object is not of a child of root --> don't convert to reference
             return property
 
-        return self.__append_unique_and_get_index(gltf_list, property)
+        # Avoid searching in the whole list, that can be very long (accessors of animations)
+        # Properties can also be added directly to the list by user extensions
+        count = self.__references_count.get(type(property), 0)
+        for i in range(count if count <= len(gltf_list) else 0, len(gltf_list)):
+            self.__references.setdefault(id(gltf_list[i]), i)
+
+        index = self.__references.get(id(property))
+        if index is None:
+            index = len(gltf_list)
+            gltf_list.append(property)
+        elif index >= len(gltf_list) or gltf_list[index] is not property:
+            # The list was modified
+            index = self.__append_unique_and_get_index(gltf_list, property)
+        self.__references[id(property)] = index
+        self.__references_count[type(property)] = len(gltf_list)
+        return index
 
     @staticmethod
     def __append_unique_and_get_index(target: list, obj):

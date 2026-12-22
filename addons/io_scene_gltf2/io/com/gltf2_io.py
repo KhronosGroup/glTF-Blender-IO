@@ -40,6 +40,9 @@ def from_none(x):
 
 
 def from_union(fs, x):
+    # Most of the properties are not set. Avoid raising an exception for each of them
+    if x is None and from_none in fs:
+        return None
     tracebacks = []
     for f in fs:
         try:

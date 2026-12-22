@@ -113,16 +113,7 @@ def transform(v: typing.Union[Vector, Quaternion], data_path: str, transform: Ma
         4), need_rotation_correction: bool = False) -> typing .Union[Vector, Quaternion]:
     """Manage transformations."""
     target = get_target_property_name(data_path)
-    transform_func = {
-        "delta_location": transform_location,
-        "delta_rotation_euler": transform_rotation,
-        "location": transform_location,
-        "rotation_axis_angle": transform_rotation,
-        "rotation_euler": transform_rotation,
-        "rotation_quaternion": transform_rotation,
-        "scale": transform_scale,
-        "value": transform_value
-    }.get(target)
+    transform_func = TRANSFORM_FUNCTIONS.get(target)
 
     if transform_func is None:
         raise RuntimeError("Cannot transform values at {}".format(data_path))
@@ -133,9 +124,9 @@ def transform(v: typing.Union[Vector, Quaternion], data_path: str, transform: Ma
 def transform_location(location: Vector, transform: Matrix = Matrix.Identity(4),
                        need_rotation_correction: bool = False) -> Vector:
     """Transform location."""
-    correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
     m = Matrix.Translation(location)
     if need_rotation_correction:
+        correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
         m @= correction.to_matrix().to_4x4()
     m = transform @ m
     return m.to_translation()
@@ -145,9 +136,9 @@ def transform_rotation(rotation: Quaternion, transform: Matrix = Matrix.Identity
                        need_rotation_correction: bool = False) -> Quaternion:
     """Transform rotation."""
     rotation.normalize()
-    correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
     m = rotation.to_matrix().to_4x4()
     if need_rotation_correction:
+        correction = Quaternion((2**0.5 / 2, -2**0.5 / 2, 0.0, 0.0))
         m @= correction.to_matrix().to_4x4()
     m = transform @ m
     return m.to_quaternion()
@@ -168,6 +159,18 @@ def transform_scale(scale: Vector, transform: Matrix = Matrix.Identity(4),
 def transform_value(value: Vector, _: Matrix = Matrix.Identity(4), need_rotation_correction: bool = False) -> Vector:
     """Transform value."""
     return value
+
+
+TRANSFORM_FUNCTIONS = {
+    "delta_location": transform_location,
+    "delta_rotation_euler": transform_rotation,
+    "location": transform_location,
+    "rotation_axis_angle": transform_rotation,
+    "rotation_euler": transform_rotation,
+    "rotation_quaternion": transform_rotation,
+    "scale": transform_scale,
+    "value": transform_value
+}
 
 
 def round_if_near(value: float, target: float) -> float:

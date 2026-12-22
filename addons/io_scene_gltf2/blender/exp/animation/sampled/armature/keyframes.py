@@ -33,15 +33,14 @@ def gather_bone_sampled_keyframes(
     start_frame = export_settings['ranges'][armature_uuid][action_name]['start']
     end_frame = export_settings['ranges'][armature_uuid][action_name]['end']
 
-    keyframes = []
+    frames = []
+    values = []
 
     frame = start_frame
     step = export_settings['gltf_frame_step']
+    component = {"location": 0, "rotation_quaternion": 1, "scale": 2}[channel]
 
     while frame <= end_frame:
-        key = Keyframe(None, frame, channel)
-        key.set_id_type("OBJECT")
-
         mat = get_cache_data(
             'bone',
             armature_uuid,
@@ -52,34 +51,27 @@ def gather_bone_sampled_keyframes(
             slot_identifier,
             export_settings)
 
-        trans, rot, scale = mat.decompose()
-
-        key.value = {
-            "location": trans,
-            "rotation_quaternion": rot,
-            "scale": scale
-        }[channel]
-
-        keyframes.append(key)
+        frames.append(frame)
+        values.append(mat.decompose()[component])
         frame += step
 
-    if len(keyframes) == 0:
+    if len(frames) == 0:
         # For example, option CROP negative frames, but all are negatives
         return None
 
     if not export_settings['gltf_optimize_animation']:
         # For bones, if all values are the same, keeping only if changing values, or if user want to keep data
         if node_channel_is_animated is True:
-            return keyframes  # Always keeping
+            return create_keyframes(channel, frames, values)  # Always keeping
         else:
             # baked bones
             if export_settings['gltf_optimize_animation_keep_armature'] is False:
                 # Not keeping if not changing property
-                cst = fcurve_is_constant(keyframes)
-                return None if cst is True else keyframes
+                cst = values_are_constant(values)
+                return None if cst is True else create_keyframes(channel, frames, values)
             else:
                 # Keep data, as requested by user. We keep all samples, as user don't want to optimize
-                return keyframes
+                return create_keyframes(channel, frames, values)
 
     else:
 
@@ -88,19 +80,32 @@ def gather_bone_sampled_keyframes(
         # In that case, if there is no real keyframe on this channel for this given bone,
         # We can ignore these keyframes
         # if there are some fcurve, we can keep only 2 keyframes, first and last
-        cst = fcurve_is_constant(keyframes)
+        cst = values_are_constant(values)
 
         if node_channel_is_animated is True:  # fcurve on this bone for this property
             # Keep animation, but keep only 2 keyframes if data are not changing
-            return [keyframes[0], keyframes[-1]] if cst is True and len(keyframes) >= 2 else keyframes
+            return create_keyframes(channel, frames, values, only_ends=cst)
         else:  # bone is not animated (no fcurve)
             # Not keeping if not changing property if user decided to not keep
             if export_settings['gltf_optimize_animation_keep_armature'] is False:
-                return None if cst is True else keyframes
+                return None if cst is True else create_keyframes(channel, frames, values)
             else:
                 # Keep at least 2 keyframes if data are not changing
-                return [keyframes[0], keyframes[-1]] if cst is True and len(keyframes) >= 2 else keyframes
+                return create_keyframes(channel, frames, values, only_ends=cst)
 
 
-def fcurve_is_constant(keyframes):
-    return all([j < 0.0001 for j in np.ptp([[k.value[i] for i in range(len(keyframes[0].value))] for k in keyframes], axis=0)])
+def create_keyframes(channel, frames, values, only_ends=False):
+    if only_ends and len(frames) >= 2:
+        frames, values = [frames[0], frames[-1]], [values[0], values[-1]]
+
+    keyframes = []
+    for frame, value in zip(frames, values):
+        key = Keyframe(None, frame, channel)
+        key.set_id_type("OBJECT")
+        key.value = value
+        keyframes.append(key)
+    return keyframes
+
+
+def values_are_constant(values):
+    return all([j < 0.0001 for j in np.ptp([tuple(v) for v in values], axis=0)])

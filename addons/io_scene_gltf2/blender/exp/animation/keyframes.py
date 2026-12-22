@@ -18,11 +18,25 @@ import mathutils
 from ...com import gltf2_blender_math
 
 
+TARGET_LENGTHS = {
+    "delta_location": 3,
+    "delta_rotation_euler": 3,
+    "delta_rotation_quaternion": 4,
+    "delta_scale": 3,
+    "location": 3,
+    "rotation_axis_angle": 4,
+    "rotation_euler": 3,
+    "rotation_quaternion": 4,
+    "scale": 3
+}
+
+
 class Keyframe:
     def __init__(self, channels: typing.Tuple[bpy.types.FCurve], frame: float, bake_channel: typing.Union[str, None]):
-        self.seconds = frame / (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)
+        render = bpy.context.scene.render
+        self.fps = render.fps * render.fps_base
+        self.seconds = frame / self.fps
         self.frame = frame
-        self.fps = (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)
         self.__length_morph = 0
         # Note: channels has some None items only for SK if some SK are not animated
         if bake_channel is None:
@@ -58,18 +72,9 @@ class Keyframe:
         self.id_type = id_type
 
     def get_target_len(self):
-        length = {
-            "delta_location": 3,
-            "delta_rotation_euler": 3,
-            "delta_rotation_quaternion": 4,
-            "delta_scale": 3,
-            "location": 3,
-            "rotation_axis_angle": 4,
-            "rotation_euler": 3,
-            "rotation_quaternion": 4,
-            "scale": 3,
-            "value": self.__length_morph
-        }.get(self.target, None)
+        if self.target == "value":
+            return self.__length_morph
+        length = TARGET_LENGTHS.get(self.target, None)
 
         if length is None:
             if self.id_type in ["MATERIAL", "NODETREE", "LIGHT"]:
