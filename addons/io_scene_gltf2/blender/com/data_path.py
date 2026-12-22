@@ -12,7 +12,10 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import functools
 
+
+@functools.lru_cache(maxsize=1024)
 def get_target_property_name(data_path: str) -> str:
     """Retrieve target property."""
 

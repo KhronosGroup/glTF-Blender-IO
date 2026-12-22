@@ -17,7 +17,7 @@ import bpy
 import typing
 from .....blender.com.data_path import get_sk_exported
 from .....blender.com.conversion import inverted_trs_mapping_node, texture_transform_blender_to_gltf, yfov_blender_to_gltf
-from ...cache import datacache
+from ...cache import cached, datacache
 from ...tree import VExportNode
 from ..drivers import get_sk_drivers
 from ..anim_extra_utils import gather_blender_element
@@ -41,6 +41,9 @@ def get_cache_data(path: str,
 
     # Ranges are stored at action level, so no need to give the slot_identifier here
     min_, max_ = get_range(blender_obj_uuid, action_name, export_settings)
+    last = max_
+    if only_gather_provided:
+        last = get_last_needed_frame(blender_obj_uuid, action_name, max_, export_settings)
 
     if only_gather_provided:
         # If object is not in vtree, this is a material,  light or camera for pointers
@@ -58,6 +61,13 @@ def get_cache_data(path: str,
 
     frame = min_
     while frame <= max_:
+        if frame > last:
+            # Nothing will read this frame. Only go to the very last one, to leave the scene in the same state
+            if frame + step > max_:
+                bpy.context.scene.frame_set(int(frame))
+            frame += step
+            continue
+
         bpy.context.scene.frame_set(int(frame))
         current_instance = {}  # For GN instances, we are going to track instances by their order in instance iterator
 
@@ -100,6 +110,31 @@ def get_range(obj_uuid, key, export_settings):
                 if max_ is None or max_ < export_settings['ranges'][obj][anim]['end']:
                     max_ = export_settings['ranges'][obj][anim]['end']
     return min_, max_
+
+
+def get_last_needed_frame(obj_uuid, action_name, max_, export_settings):
+    """Last frame really needed when caching a new action of an object that is already in cache"""
+
+    # Materials, lights, cameras and extras are cached too for KHR_animation_pointer, and can need any frame
+    if export_settings['gltf_export_anim_pointer'] is True or export_settings['gltf_animation_mode'] == "NLA_TRACKS" \
+            or action_name not in export_settings['ranges'].get(obj_uuid, {}):
+        return max_
+
+    # The result of a frame can depend on all the frames evaluated before
+    handlers = bpy.app.handlers
+    if handlers.frame_change_pre or handlers.frame_change_post or bpy.context.scene.rigidbody_world:
+        return max_
+
+    # Data are stored using the active actions as key, so they can be read later using these ranges too
+    blender_object = export_settings['vtree'].nodes[obj_uuid].blender_object
+    names = [action_name, obj_uuid]
+    for id_ in [blender_object, getattr(blender_object.data, "shape_keys", None)] if blender_object else []:
+        if id_ and id_.animation_data and id_.animation_data.action:
+            names.append(id_.animation_data.action.name)
+
+    # Shape keys driven by an armature use the same ranges as the armature
+    ranges = export_settings['ranges'][obj_uuid]
+    return max(ranges[name]['end'] for name in names if name in ranges)
 
 
 def initialize_data_dict(data, key1, key2, key3, key4, key5):
@@ -370,8 +405,29 @@ def material_nodetree_caching(data, action_name, slot_identifier, frame, export_
                         :export_settings['KHR_animation_pointer'][None]['materials'][mat]['paths'][path]['length']]
 
 
+@cached
+def __get_bones_rest(armature_uuid, action_name, slot_identifier, export_settings):
+    """Data of the exported bones that do not change during an action: name, bone, parent, inverted rest matrix"""
+    vtree = export_settings['vtree']
+    bones_rest = []
+    for bone_uuid in vtree.get_all_bones(armature_uuid):
+        node = vtree.nodes[bone_uuid]
+        if node.leaf_reference is not None:
+            continue
+        blender_bone = node.blender_bone
+        blender_bone_parent = None
+        rest_mat_inverted = None
+        if node.parent_uuid is not None and vtree.nodes[node.parent_uuid].blender_type == VExportNode.BONE:
+            blender_bone_parent = vtree.nodes[node.parent_uuid].blender_bone
+            rest_mat = blender_bone_parent.bone.matrix_local.inverted_safe() @ blender_bone.bone.matrix_local
+            rest_mat_inverted = rest_mat.inverted_safe()
+        elif blender_bone.parent is None:
+            rest_mat_inverted = blender_bone.bone.matrix_local.inverted_safe()
+        bones_rest.append((blender_bone.name, blender_bone, blender_bone_parent, rest_mat_inverted))
+    return bones_rest
+
+
 def armature_caching(data, obj_uuid, blender_obj, action_name, slot_identifier, frame, export_settings):
-    bones = export_settings['vtree'].get_all_bones(obj_uuid)
     if blender_obj.animation_data and blender_obj.animation_data.action \
             and blender_obj.animation_data.action_slot \
             and export_settings['gltf_animation_mode'] in ["ACTIVE_ACTIONS", "ACTIONS", "BROADCAST"]:
@@ -390,18 +446,14 @@ def armature_caching(data, obj_uuid, blender_obj, action_name, slot_identifier, 
     if key4 not in data[key1][key2][key3].keys():
         data[key1][key2][key3][key4] = {}
 
-    for bone_uuid in [bone for bone in bones if export_settings['vtree'].nodes[bone].leaf_reference is None]:
-        blender_bone = export_settings['vtree'].nodes[bone_uuid].blender_bone
-
-        if export_settings['vtree'].nodes[bone_uuid].parent_uuid is not None and export_settings['vtree'].nodes[
-                export_settings['vtree'].nodes[bone_uuid].parent_uuid].blender_type == VExportNode.BONE:
-            blender_bone_parent = export_settings['vtree'].nodes[export_settings['vtree']
-                                                                 .nodes[bone_uuid].parent_uuid].blender_bone
-            rest_mat = blender_bone_parent.bone.matrix_local.inverted_safe() @ blender_bone.bone.matrix_local
-            matrix = rest_mat.inverted_safe() @ blender_bone_parent.matrix.inverted_safe() @ blender_bone.matrix
+    bones_data = data[key1][key2][key3][key4]
+    for bone_name, blender_bone, blender_bone_parent, rest_mat_inverted in __get_bones_rest(
+            obj_uuid, action_name, slot_identifier, export_settings):
+        if blender_bone_parent is not None:
+            matrix = rest_mat_inverted @ blender_bone_parent.matrix.inverted_safe() @ blender_bone.matrix
         else:
-            if blender_bone.parent is None:
-                matrix = blender_bone.bone.matrix_local.inverted_safe() @ blender_bone.matrix
+            if rest_mat_inverted is not None:
+                matrix = rest_mat_inverted @ blender_bone.matrix
             else:
                 # Bone has a parent, but in export, after filter, is at root of armature
                 matrix = blender_bone.matrix.copy()
@@ -410,9 +462,9 @@ def armature_caching(data, obj_uuid, blender_obj, action_name, slot_identifier, 
             if export_settings['gltf_armature_object_remove'] is True:
                 matrix = matrix @ blender_obj.matrix_world
 
-        if blender_bone.name not in data[key1][key2][key3][key4].keys():
-            data[key1][key2][key3][key4][blender_bone.name] = {}
-        data[key1][key2][key3][key4][blender_bone.name][frame] = matrix
+        if bone_name not in bones_data:
+            bones_data[bone_name] = {}
+        bones_data[bone_name][frame] = matrix
 
 
 def object_caching(data, obj_uuids, current_instance, action_name, slot_identifier, frame, depsgraph, export_settings):
