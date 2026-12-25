@@ -55,12 +55,15 @@ def create_mesh(gltf, mesh_idx, skin_idx):
     name = pymesh.name or 'Mesh_%d' % mesh_idx
     mesh = bpy.data.meshes.new(name)
 
-    # Temporarily parent the mesh to an object.
-    # This is used to set skin weights and shapekeys.
     tmp_ob = None
-    try:
+
+    def new_tmp_object():
+        nonlocal tmp_ob
         tmp_ob = bpy.data.objects.new('##gltf-import:tmp-object##', mesh)
-        do_primitives(gltf, mesh_idx, skin_idx, mesh, tmp_ob)
+        return tmp_ob
+
+    try:
+        do_primitives(gltf, mesh_idx, skin_idx, mesh, new_tmp_object)
         set_extras(mesh, gltf.data.meshes[mesh_idx].extras, exclude=['targetNames'])
         if pymesh.extras:
             pymesh.extras['blender_object_data'] = mesh  # Used in case of for KHR_animation_pointer
@@ -284,7 +287,7 @@ def do_primitives_pointcloud(gltf, mesh_idx, pointcloud):
         manage_materials(gltf, pypc, pointcloud, num_points, on='POINT')
 
 
-def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
+def do_primitives(gltf, mesh_idx, skin_idx, mesh, new_tmp_object):
     """Put all primitive data into the mesh."""
     pymesh = gltf.data.meshes[mesh_idx]
 
@@ -348,6 +351,11 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
         attributes.update(dict.fromkeys(custom_attrs))
 
     num_shapekeys = sum(sk_name is not None for sk_name in pymesh.shapekey_names)
+
+    # Only skin weights and shape keys require an object wrapping the mesh.
+    needs_vertex_groups = num_joint_sets > 0 and mesh_options.skinning
+    if needs_vertex_groups or num_shapekeys:
+        ob = new_tmp_object()
 
     # -------------
     # We'll process all the primitives gathering arrays to feed into the
@@ -585,7 +593,7 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
 
     # Skinning
     # TODO: this is slow :/
-    if num_joint_sets and mesh_options.skinning:
+    if needs_vertex_groups:
         pyskin = gltf.data.skins[skin_idx]
         for i, node_idx in enumerate(pyskin.joints):
             bone = gltf.vnodes[node_idx]
