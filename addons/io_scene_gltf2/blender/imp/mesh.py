@@ -352,6 +352,11 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, new_tmp_object):
 
     num_shapekeys = sum(sk_name is not None for sk_name in pymesh.shapekey_names)
 
+    # Only skin weights and shape keys require an object wrapping the mesh.
+    needs_vertex_groups = num_joint_sets > 0 and mesh_options.skinning
+    if needs_vertex_groups or num_shapekeys:
+        ob = new_tmp_object()
+
     # -------------
     # We'll process all the primitives gathering arrays to feed into the
     # various foreach_set function that create the mesh data.
@@ -585,11 +590,6 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, new_tmp_object):
     # Make sure the first Vertex Color Attribute is the rendered one
     if num_cols > 0:
         mesh.color_attributes.render_color_index = 0
-
-    # Only skin weights and shape keys require an object wrapping the mesh.
-    needs_vertex_groups = num_joint_sets and mesh_options.skinning
-    if needs_vertex_groups or num_shapekeys:
-        ob = new_tmp_object()
 
     # Skinning
     # TODO: this is slow :/
