@@ -335,7 +335,7 @@ def __get_image_data_mapping(sockets, results, use_tile, is_data, export_setting
         # Example : If user set up 2 or 3 different textures for Metallic / Roughness / Occlusion
         # Only 1 will be used at export
         # This Warning is displayed in UI of this option
-        if export_settings['gltf_keep_original_textures']:
+        if export_settings['gltf_keep_original_textures'] and __is_gltf_image_format(result.shader_node.image):
             composed_image = ExportImage.from_original(result.shader_node.image)
             composed_image.set_is_data(is_data)
 
@@ -490,6 +490,28 @@ def __get_image_data_grayscale_anisotropy(sockets, results, export_settings) -> 
             composed_image.store_data(mapping[idx], sockets[idx].socket.default_value, type="Data")
 
     return composed_image
+
+
+def __is_blender_image_a_png(image: bpy.types.Image) -> bool:
+    if image.source not in ['FILE', 'TILED']:
+        return False
+    if image.filepath_raw == '' and image.packed_file:
+        return image.packed_file.data[:4] == b'\x89PNG'
+    else:
+        path = image.filepath_raw.lower()
+        return path.endswith('.png')
+
+
+def __is_gltf_image_format(image: bpy.types.Image) -> bool:
+    # Only these formats may be referenced as-is in a glTF file (#2214).
+    # Anything else (e.g. TIFF) must go through the regular export path,
+    # which re-encodes it, instead of being kept as the original file.
+    return (
+        __is_blender_image_a_png(image)
+        or __is_blender_image_a_jpeg(image)
+        or __is_blender_image_a_webp(image)
+        or __is_blender_image_a_ktx2(image)
+    )
 
 
 def __is_blender_image_a_jpeg(image: bpy.types.Image) -> bool:
