@@ -443,6 +443,21 @@ class PrimitiveCreator:
             for material_idx in unique_material_idxs:
                 self.prim_indices[material_idx] = loop_indices[loop_material_idxs == material_idx]
 
+        # When skinning data is exported, vertex positions are baked with the
+        # object world matrix (see __get_positions). If that matrix has a
+        # negative determinant (e.g. a mirrored object with a -1 scale), the
+        # baked triangles end up wound in the opposite direction, while the
+        # exported normals are transformed with the inverse transpose and keep
+        # pointing the original way. The triangles are then inconsistent with
+        # their normals (flipped shading, wrong face culling).
+        # Reverse the winding of each triangle to restore consistency.
+        if self.armature and self.blender_object:
+            if self.blender_object.matrix_world.to_3x3().determinant() < 0:
+                for material_idx in self.prim_indices.keys():
+                    triangles = self.prim_indices[material_idx].reshape(-1, 3)
+                    triangles[:, [1, 2]] = triangles[:, [2, 1]]
+                    self.prim_indices[material_idx] = triangles.reshape(-1)
+
     def manage_VC(
             base_material,
             material_idx,
