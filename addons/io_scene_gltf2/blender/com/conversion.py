@@ -173,8 +173,11 @@ def get_numpy_type(attribute_component_type):
     }.get(attribute_component_type)
 
 
-def get_attribute_type(component_type, data_type):
+def get_attribute_type(component_type, data_type, decoded_dtype=None):
     if gltf2_io_constants.DataType.num_elements(data_type) == 1:
+        if component_type in (gltf2_io_constants.ComponentType.Short, gltf2_io_constants.ComponentType.UnsignedShort):
+            # A normalized accessor in any primitive promotes the combined values to floats.
+            return "FLOAT" if decoded_dtype is not None and np.issubdtype(decoded_dtype, np.floating) else "INT"
         return {
             gltf2_io_constants.ComponentType.Float: "FLOAT",
             gltf2_io_constants.ComponentType.UnsignedByte: "INT"  # What is the best for compatibility?

@@ -4690,6 +4690,35 @@ describe('Exporter', function () {
 
                 });
 
+                it('roundtrips signed and unsigned short scalar attributes', function () {
+                    const dir = '27_short_scalar_attributes';
+                    const gltfPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+                    const primitives = asset.meshes.map(mesh => mesh.primitives[0]);
+                    assert.deepStrictEqual(primitives.map(prim => prim.mode ?? 4).sort(), [0, 4]);
+                    const bufferCache = {};
+                    for (const { attributes } of primitives) {
+                        // Match (0, 0), (1, 0), (0, 1) even if the exporter reorders the vertices.
+                        const positions = getAccessorData(gltfPath, asset, attributes.POSITION, bufferCache);
+                        const values = name => {
+                            assert.ok(name in attributes, name);
+                            const data = getAccessorData(gltfPath, asset, attributes[name], bufferCache);
+                            const result = [];
+                            data.forEach((value, i) => {
+                                const x = positions[3 * i];
+                                const y = positions[3 * i + 1];
+                                result[Math.round(x + 2 * y)] = value;
+                            });
+                            return result;
+                        };
+
+                        assert.deepStrictEqual(values('_SHORT'), [-32768, -16384, 32767]);
+                        assert.deepStrictEqual(values('_USHORT'), [0, 32768, 65535]);
+                        assert.equalEpsilonArray(values('_SNORM'), [-1, -16384 / 32767, 1]);
+                        assert.equalEpsilonArray(values('_UNORM'), [0, 32768 / 65535, 1]);
+                    }
+                });
+
                 it('roundtrips KTX2 textures', function () {
                     let dir = '26_KTX';
                     let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
