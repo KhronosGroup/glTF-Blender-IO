@@ -80,6 +80,7 @@ class BlenderGlTF():
             # glTF Y-Up space --> Blender Z-up space
             # X,Y,Z --> X,-Z,Y
             def convert_loc(x): return u * Vector([x[0], -x[2], x[1]])
+            def convert_distance(x): return u * x
             def convert_quat(q): return Quaternion([q[3], q[0], -q[2], q[1]])
             def convert_scale(s): return Vector([s[0], s[2], s[1]])
 
@@ -122,6 +123,7 @@ class BlenderGlTF():
 
         else:
             def convert_loc(x): return Vector(x)
+            def convert_distance(x): return x
             def convert_quat(q): return Quaternion([q[3], q[0], q[1], q[2]])
             def convert_scale(s): return Vector(s)
 
@@ -140,6 +142,7 @@ class BlenderGlTF():
             gltf.camera_correction = None
 
         gltf.loc_gltf_to_blender = convert_loc
+        gltf.distance_gltf_to_blender = convert_distance
         gltf.locs_batch_gltf_to_blender = convert_locs_batch
         gltf.quaternion_gltf_to_blender = convert_quat
         gltf.quats_batch_gltf_to_blender = convert_quats_batch

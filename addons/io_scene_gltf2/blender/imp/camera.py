@@ -40,10 +40,11 @@ class BlenderCamera():
         if pycamera.type == "orthographic":
             cam.type = "ORTHO"
 
-            cam.ortho_scale = max(pycamera.orthographic.xmag, pycamera.orthographic.ymag) * 2
+            cam.ortho_scale = gltf.distance_gltf_to_blender(
+                max(pycamera.orthographic.xmag, pycamera.orthographic.ymag) * 2)
 
-            cam.clip_start = pycamera.orthographic.znear
-            cam.clip_end = pycamera.orthographic.zfar
+            cam.clip_start = gltf.distance_gltf_to_blender(pycamera.orthographic.znear)
+            cam.clip_end = gltf.distance_gltf_to_blender(pycamera.orthographic.zfar)
 
             # Store multiple channel data, as we will need all channels to convert to
             # blender data when animated by KHR_animation_pointer
@@ -69,9 +70,9 @@ class BlenderCamera():
 
             # TODO: fov/aspect ratio
 
-            cam.clip_start = pycamera.perspective.znear
+            cam.clip_start = gltf.distance_gltf_to_blender(pycamera.perspective.znear)
             if pycamera.perspective.zfar is not None:
-                cam.clip_end = pycamera.perspective.zfar
+                cam.clip_end = gltf.distance_gltf_to_blender(pycamera.perspective.zfar)
             else:
                 # Infinite projection
                 cam.clip_end = 1e12  # some big number

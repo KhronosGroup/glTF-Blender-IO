@@ -32,7 +32,12 @@ try:
     if '--import-not-merge' in argv:
         import_merge_material_slots = False
 
-    bpy.ops.import_scene.gltf(filepath=argv[0], import_merge_material_slots=import_merge_material_slots)
+    import_merge_vertices = '--import-merge-vertices' in argv
+
+    if '--unit-scale-0.01' in argv:
+        bpy.context.scene.unit_settings.scale_length = 0.01
+
+    bpy.ops.import_scene.gltf(filepath=argv[0], import_merge_material_slots=import_merge_material_slots, merge_vertices=import_merge_vertices)
 
     bpy.context.scene.frame_start = 0
 
@@ -52,6 +57,7 @@ try:
 
     export_shared_accessors = '--export_not_shared_accessors' not in argv
     export_tangent = '--export-tangent' in argv
+    export_cameras = '--export-cameras' in argv
     export_force_sample_anim = '--no-sample-anim' not in argv
     export_attributes = '--export-attributes' in argv
     export_gpu_instances = '--export-gpu_instances' in argv
@@ -65,6 +71,7 @@ try:
         filepath=os.path.join(output_dir, path_parts[1]),
         export_shared_accessors=export_shared_accessors,
         export_tangents=export_tangent,
+        export_cameras=export_cameras,
         export_force_sampling=export_force_sample_anim,
         export_attributes=export_attributes,
         export_gpu_instances=export_gpu_instances,
