@@ -32,7 +32,11 @@ try:
     if '--import-not-merge' in argv:
         import_merge_material_slots = False
 
-    bpy.ops.import_scene.gltf(filepath=argv[0], import_merge_material_slots=import_merge_material_slots)
+    bpy.ops.import_scene.gltf(
+        filepath=argv[0],
+        import_merge_material_slots=import_merge_material_slots,
+        import_point_as_pointcloud='--import-point-as-pointcloud' in argv,
+    )
 
     bpy.context.scene.frame_start = 0
 

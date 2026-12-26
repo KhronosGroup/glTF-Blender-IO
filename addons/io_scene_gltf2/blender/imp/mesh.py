@@ -103,7 +103,6 @@ def do_primitives_pointcloud(gltf, mesh_idx, pointcloud):
     attributes = {}
     attribute_type = {}
     attribute_component_type = {}
-    attribute_data_type = {}
     total_num_points = 0
 
     is_gaussian_splatting = any(attr.startswith("KHR_gaussian_splatting:")
@@ -148,10 +147,6 @@ def do_primitives_pointcloud(gltf, mesh_idx, pointcloud):
                     dtype=ComponentType.to_numpy_dtype(attribute_component_type[attr]),
                     shape=(len(point_locs) - len(vs[unique_indices]), DataType.num_elements(attribute_type[attr]))
                 )
-                attribute_data_type[attr] = get_attribute_type(
-                    gltf.data.accessors[prim.attributes[attr]].component_type,
-                    gltf.data.accessors[prim.attributes[attr]].type
-                )
 
         # When importing GS, we need to ignore materials,
         # So no need to store the primitive index for Gaussian Splatting
@@ -160,7 +155,6 @@ def do_primitives_pointcloud(gltf, mesh_idx, pointcloud):
             attributes['glTF_primitive_index'] = np.zeros(
                 len(point_locs) - len(vs[unique_indices]), dtype=np.uint32
             )
-            attribute_data_type['glTF_primitive_index'] = 'INT'
 
         for idx, attr in enumerate(attributes.keys()):
             if attr == "glTF_primitive_index":
@@ -237,7 +231,14 @@ def do_primitives_pointcloud(gltf, mesh_idx, pointcloud):
             attributes[attr_name] = new_attrs[n]
 
     for attr in attributes:
-        blender_attribute_data_type = attribute_data_type[attr]
+        if attr == 'glTF_primitive_index':
+            blender_attribute_data_type = 'INT'
+        else:
+            blender_attribute_data_type = get_attribute_type(
+                attribute_component_type[attr],
+                attribute_type[attr],
+                attributes[attr].dtype
+            )
 
         if blender_attribute_data_type is None:
             continue
@@ -633,7 +634,8 @@ def do_primitives(gltf, mesh_idx, skin_idx, mesh, ob):
 
         blender_attribute_data_type = get_attribute_type(
             attribute_component_type[attr],
-            attribute_type[attr]
+            attribute_type[attr],
+            attribute_data[idx].dtype
         )
 
         if blender_attribute_data_type is None:
