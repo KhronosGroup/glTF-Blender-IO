@@ -3783,6 +3783,19 @@ describe('Exporter', function () {
             describe(blenderVersion + '_roundtrip_results', function () {
                 let outDirName = 'out' + blenderVersion;
 
+                it('roundtrips nodes sharing a mesh', function () {
+                    let dir = '02_shared_mesh';
+                    let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
+                    let gltfPath = path.resolve(outDirPath, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                    const cube = asset.nodes.find(node => node.name === 'Cube');
+                    const rotated = asset.nodes.find(node => node.name === 'Rotated_Cube');
+                    assert.strictEqual(asset.meshes.length, 1);
+                    assert.strictEqual(cube.mesh, 0);
+                    assert.strictEqual(rotated.mesh, cube.mesh);
+                });
+
                 it('roundtrips alpha blend mode', function () {
                     let dir = '01_alpha_blend';
                     let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
