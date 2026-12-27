@@ -13,6 +13,18 @@
 # limitations under the License.
 
 
+def escape_json_pointer(name: str) -> str:
+    """Escape a name, to use it as a single part of a JSON pointer (RFC 6901)."""
+    # "~" must be escaped first, to not escape the "~" added when escaping "/"
+    return name.replace("~", "~0").replace("/", "~1")
+
+
+def unescape_json_pointer(name: str) -> str:
+    """Get back the original name from a single part of a JSON pointer (RFC 6901)."""
+    # "~0" must be unescaped last, to not read "~01" (an escaped "~1") as "/"
+    return name.replace("~1", "/").replace("~0", "~")
+
+
 def get_target_property_name(data_path: str) -> str:
     """Retrieve target property."""
 

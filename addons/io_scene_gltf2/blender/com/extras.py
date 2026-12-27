@@ -14,6 +14,7 @@
 
 
 import bpy
+from .data_path import escape_json_pointer
 from .json_util import is_json_convertible
 from .gltf2_blender_utils import find_unused_name
 
@@ -71,7 +72,7 @@ def generate_extras(blender_element, blender_data_type, export_settings):
                 # Store the path of the custom property for KHR_animation_pointer
                 path_ = {}
                 path_['length'] = 1
-                path_['path'] = "/" + gltf_data_type + "/XXX/extras/" + custom_property
+                path_['path'] = "/" + gltf_data_type + "/XXX/extras/" + escape_json_pointer(custom_property)
 
                 export_settings['KHR_animation_pointer']['extras'][blender_data_type][id(
                     blender_element)]['paths']["[\"" + custom_property + "\"]"] = path_

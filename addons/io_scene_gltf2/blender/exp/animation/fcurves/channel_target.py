@@ -17,6 +17,7 @@ import typing
 from .....io.com import gltf2_io
 from .....io.exp.user_extensions import export_user_extensions
 from ....com.conversion import get_target
+from ....com.data_path import escape_json_pointer
 from ...cache import cached
 from ..anim_extra_utils import gather_animated_node, get_impacted_data, get_gltf_name_from_blender_property
 
@@ -72,7 +73,7 @@ def gather_fcurve_channel_target_extras(
         extensions=None,
         extras=None,
         node=__gather_node(id_type, elem_uuid, bone, export_settings),
-        path="/" + impacted_data + "/XXX/extras/" + custom_property
+        path="/" + impacted_data + "/XXX/extras/" + escape_json_pointer(custom_property)
     )
 
     return animation_channel_target
