@@ -348,7 +348,6 @@ class BlenderNode():
 
             if cache_key is not None:
                 pymesh.blender_data[cache_key] = mesh
-                pymesh.blender_name[cache_key] = mesh.name
 
         name = vnode.name or mesh.name
         obj = bpy.data.objects.new(name, mesh)
