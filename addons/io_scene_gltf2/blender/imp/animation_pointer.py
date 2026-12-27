@@ -19,6 +19,7 @@ from ..exp.material.search_node_tree import NodeSocket  # TODO move to COM
 
 from ..exp.sampler import detect_manual_uv_wrapping  # TODO move to COM
 from ..com.conversion import texture_transform_gltf_to_blender
+from ..com.data_path import unescape_json_pointer
 from .animation_utils import make_fcurve
 from .light import BlenderLight
 from .camera import BlenderCamera
@@ -658,36 +659,36 @@ class BlenderPointerAnim():
         if len(pointer_tab) == 5 and pointer_tab[1] == "nodes" and pointer_tab[3] == "extras":
             bone_name = asset.get('blender_bone_name', None)
             if bone_name is None:
-                blender_path = '["%s"]' % pointer_tab[4]
+                blender_path = '["%s"]' % unescape_json_pointer(pointer_tab[4])
                 group_name = 'Extras'
                 num_components = 1  # TODOEXTRAS
             else:
-                blender_path = 'pose.bones["%s"]["%s"]' % (bone_name, pointer_tab[4])
+                blender_path = 'pose.bones["%s"]["%s"]' % (bone_name, unescape_json_pointer(pointer_tab[4]))
                 group_name = 'Extras'
                 num_components = 1  # TODOEXTRAS
 
         # Extras Mesh
         if len(pointer_tab) == 5 and pointer_tab[1] == "meshes" and pointer_tab[3] == "extras":
-            blender_path = '["%s"]' % pointer_tab[4]
+            blender_path = '["%s"]' % unescape_json_pointer(pointer_tab[4])
             group_name = 'Extras'
             num_components = 1  # TODOEXTRAS
 
         # Extras Material
         if len(pointer_tab) == 5 and pointer_tab[1] == "materials" and pointer_tab[3] == "extras":
-            blender_path = '["%s"]' % pointer_tab[4]
+            blender_path = '["%s"]' % unescape_json_pointer(pointer_tab[4])
             group_name = 'Extras'
             num_components = 1  # TODOEXTRAS
 
         # Extras light
         if len(
                 pointer_tab) == 7 and pointer_tab[2] == "KHR_lights_punctual" and pointer_tab[3] == "lights" and pointer_tab[5] == "extras":
-            blender_path = '["%s"]' % pointer_tab[6]
+            blender_path = '["%s"]' % unescape_json_pointer(pointer_tab[6])
             group_name = 'Extras'
             num_components = 1  # TODOEXTRAS
 
         # Extras camera
         if len(pointer_tab) == 5 and pointer_tab[1] == "cameras" and pointer_tab[3] == "extras":
-            blender_path = '["%s"]' % pointer_tab[4]
+            blender_path = '["%s"]' % unescape_json_pointer(pointer_tab[4])
             group_name = 'Extras'
             num_components = 1  # TODOEXTRAS
 
