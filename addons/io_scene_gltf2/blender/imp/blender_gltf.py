@@ -172,7 +172,6 @@ class BlenderGlTF():
 
         # Meshes initialization
         for mesh in gltf.data.meshes if gltf.data.meshes is not None else []:
-            mesh.blender_name = {}  # Keep names available to import extensions
             mesh.blender_data = {}  # Mesh or PointCloud data-blocks for this import
 
         if gltf.data.extensions_used is not None and "KHR_animation_pointer" in gltf.data.extensions_used:
