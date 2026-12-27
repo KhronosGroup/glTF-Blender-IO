@@ -336,10 +336,9 @@ class BlenderNode():
             else:
                 cache_key = None  # don't use the cache at all
 
-        if cache_key is not None and cache_key in pymesh.blender_name:
-            mesh = bpy.data.meshes[pymesh.blender_name[cache_key]
-                                   ] if is_point_cloud is False else bpy.data.pointclouds[pymesh.blender_name[cache_key]]
-        else:
+        # Reuse the data-block directly instead of looking it up by name for each instance.
+        mesh = pymesh.blender_data.get(cache_key) if cache_key is not None else None
+        if mesh is None:
             if not is_point_cloud:
                 gltf.log.info("Blender create Mesh node {}".format(pymesh.name or pynode.mesh))
                 mesh = BlenderMesh.create(gltf, pynode.mesh, pynode.skin)
@@ -348,7 +347,7 @@ class BlenderNode():
                 mesh = BlenderMesh.create_pointcloud(gltf, pynode.mesh)
 
             if cache_key is not None:
-                pymesh.blender_name[cache_key] = mesh.name
+                pymesh.blender_data[cache_key] = mesh
 
         name = vnode.name or mesh.name
         obj = bpy.data.objects.new(name, mesh)

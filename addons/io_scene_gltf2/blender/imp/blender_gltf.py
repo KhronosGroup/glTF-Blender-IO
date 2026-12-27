@@ -172,13 +172,12 @@ class BlenderGlTF():
 
         # Meshes initialization
         for mesh in gltf.data.meshes if gltf.data.meshes is not None else []:
-            mesh.blender_name = {}  # caches Blender mesh name
+            mesh.blender_data = {}  # Mesh or PointCloud data-blocks for this import
 
         if gltf.data.extensions_used is not None and "KHR_animation_pointer" in gltf.data.extensions_used:
             # Meshes initialization
             if gltf.data.meshes:
                 for mesh in gltf.data.meshes:
-                    mesh.blender_name = {}  # caches Blender mesh name
                     mesh.weight_animation_on_mesh = None  # For KHR_animation_pointer, weights on mesh
                     if mesh.extras is not None:
                         mesh.extras["gltf_tmp_data_animations"] = {}
