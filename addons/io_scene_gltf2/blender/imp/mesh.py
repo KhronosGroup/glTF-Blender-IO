@@ -57,16 +57,19 @@ def create_mesh(gltf, mesh_idx, skin_idx):
 
     # Temporarily parent the mesh to an object.
     # This is used to set skin weights and shapekeys.
+    # This temporary object is needed only when the mesh is skinned or has shapekeys.
+    need_tmp_ob = skin_idx is not None or any(p.targets for p in pymesh.primitives)
     tmp_ob = None
     try:
-        tmp_ob = bpy.data.objects.new('##gltf-import:tmp-object##', mesh)
+        if need_tmp_ob:
+            tmp_ob = bpy.data.objects.new('##gltf-import:tmp-object##', mesh)
         do_primitives(gltf, mesh_idx, skin_idx, mesh, tmp_ob)
         set_extras(mesh, gltf.data.meshes[mesh_idx].extras, exclude=['targetNames'])
         if pymesh.extras:
             pymesh.extras['blender_object_data'] = mesh  # Used in case of for KHR_animation_pointer
 
     finally:
-        if tmp_ob:
+        if need_tmp_ob and tmp_ob:
             bpy.data.objects.remove(tmp_ob)
 
     import_user_extensions('gather_import_mesh_after_hook', gltf, pymesh, mesh)
