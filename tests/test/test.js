@@ -4700,7 +4700,20 @@ describe('Exporter', function () {
                         assert.ok("extensions" in asset.textures[i]);
                         assert.strictEqual(asset.images[asset.textures[i]["extensions"]["KHR_texture_basisu"].source].mimeType, 'image/ktx2');
                     }
+                });
+                it('roundtrips escaped custom property names', function () {
+                    let dir = '27_animation_pointer_escape';
+                    let outDirPath = path.resolve(OUT_PREFIX, 'roundtrip', dir, outDirName);
+                    let gltfPath = path.resolve(outDirPath, dir + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
 
+                    const pointers = [];
+                    for (const animation of asset.animations){
+                        for(const channel of animation.channels){
+                            pointers.push(channel.target.extensions['KHR_animation_pointer']['pointer']);
+                        }
+                    }
+                    assert.deepStrictEqual(pointers, ["/nodes/0/extras/level~1high", "/nodes/1/extras/level~0high"]);
                 });
             });
         });

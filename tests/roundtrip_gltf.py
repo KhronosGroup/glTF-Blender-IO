@@ -55,6 +55,8 @@ try:
     export_force_sample_anim = '--no-sample-anim' not in argv
     export_attributes = '--export-attributes' in argv
     export_gpu_instances = '--export-gpu_instances' in argv
+    export_extras = '--export-extras' in argv
+    export_pointer_animation = '--export-pointer-animation' in argv
     export_image_add_compressed_images = '--export_image_add_compressed_images' in argv
     export_compressed_images_type = 'KTX2'  # will be used only if export_image_add_compressed_images is True
     export_use_ktx_compression = '--export_use_ktx_compression' in argv
@@ -68,6 +70,8 @@ try:
         export_force_sampling=export_force_sample_anim,
         export_attributes=export_attributes,
         export_gpu_instances=export_gpu_instances,
+        export_extras=export_extras,
+        export_pointer_animation=export_pointer_animation,
         export_image_add_compressed_images=export_image_add_compressed_images,
         export_compressed_images_type=export_compressed_images_type,
         export_use_ktx_compression=export_use_ktx_compression,
