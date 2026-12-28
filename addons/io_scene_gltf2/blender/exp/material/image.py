@@ -53,7 +53,7 @@ def gather_image(
 
     factor = None
 
-    if export_image.original is None:
+    if export_image.original is None or export_image.original.filepath == "":
         image_data, factor_uri = __gather_uri(export_image, mime_type, name, export_settings)
     else:
         # Retrieve URI relative to exported glTF files
@@ -68,11 +68,16 @@ def gather_image(
         if image_data is None:
             return None, None, None, None
 
-    buffer_view, factor_buffer_view = __gather_buffer_view(export_image, mime_type, name, export_settings)
+    
+    buffer_view = None
+    factor_buffer_view = None
 
-    # If something is wrong with the image data, we don't want to export it
-    if buffer_view is None and image_data is None:
-        return None, None, None, None
+    if image_data is None:
+        buffer_view, factor_buffer_view = __gather_buffer_view(export_image, mime_type, name, export_settings)
+
+        # If something is wrong with the image data, we don't want to export it
+        if buffer_view is None:
+            return None, None, None, None
 
     factor = factor_uri if image_data is not None else factor_buffer_view
 
@@ -133,17 +138,15 @@ def __filter_image(sockets, export_settings):
 
 @cached
 def __gather_buffer_view(image_data: ExportImage, mime_type: str, name: str, export_settings):
-    if export_settings['gltf_use_original_textures'] is True:
-        if image_data.original is not None:
-            return None, None
-
-    if export_settings['gltf_format'] != 'GLTF_SEPARATE':
-        data, factor = image_data.encode(mime_type, export_settings)
-        if len(data) == 0:
-            export_settings['log'].warning("Image data is empty, not exporting image")
-            return None, None
-        return gltf2_io_binary_data.BinaryData(data=data), factor
-    return None, None
+    if export_settings['gltf_format'] == 'GLTF_SEPARATE':
+        return None, None
+    
+    data, factor = image_data.encode(mime_type, export_settings)
+    if len(data) == 0:
+        export_settings['log'].warning("Image data is empty, not exporting image")
+        return None, None
+    
+    return gltf2_io_binary_data.BinaryData(data=data), factor
 
 
 def __gather_extensions(sockets, export_settings):
@@ -277,7 +280,7 @@ def set_real_uri(image, export_settings):
     image.uri = uri
 
 
-def __get_image_data(sockets, use_tile, is_data, export_settings) -> ExportImage:
+def __get_image_data(sockets, use_tile, is_data, export_settings) -> tuple[ExportImage, typing.Any | None]:
     # For shared resources, such as images, we just store the portion of data that is needed in the glTF property
     # in a helper class. During generation of the glTF in the exporter these will then be combined to actual binary
     # resources.
