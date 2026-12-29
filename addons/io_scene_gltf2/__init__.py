@@ -2250,8 +2250,8 @@ def import_bone_panel(layout, operator):
     header.label(text="Bones & Skin")
     if body:
         body.prop(operator, 'bone_heuristic')
+        body.prop(operator, 'guess_original_bind_pose')
         if operator.bone_heuristic == 'BLENDER':
-            body.prop(operator, 'guess_original_bind_pose')
             body.prop(operator, 'disable_bone_shape')
             body.prop(operator, 'bone_shape_scale_factor')
 
