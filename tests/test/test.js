@@ -2203,6 +2203,111 @@ describe('Exporter', function () {
                 assert.strictEqual(asset.textures.length, 20);
             });
 
+            it('exports multiple UDIM materials on one mesh', function () {
+                const gltfPath = path.resolve(outDirPath, '33_udim_multi_material.gltf');
+                const asset = JSON.parse(fs.readFileSync(gltfPath));
+
+                assert.strictEqual(asset.meshes.length, 1);
+
+                // Each material/tile pair is a quad at a distinct X offset.
+                const primitives = asset.meshes[0].primitives.map(primitive => {
+                    assert.strictEqual(primitive.mode ?? 4, 4);
+                    const material = asset.materials[primitive.material].name;
+                    const indices = asset.accessors[primitive.indices];
+                    const positions = asset.accessors[primitive.attributes.POSITION];
+                    return [material, indices.count, positions.min[0], positions.max[0]];
+                }).sort(([a], [b]) => a.localeCompare(b));
+
+                assert.deepStrictEqual(primitives, [
+                    ['A.1001', 6, 0, 1],
+                    ['A.1002', 6, 2, 3],
+                    ['B.1001', 6, 4, 5],
+                    ['B.1002', 6, 6, 7],
+                ]);
+            });
+
+            [
+                ['', '', false],
+                ['_shared', ' with shared accessors', true],
+                ['_shared_custom_uv', ' with shared custom UV attributes', true],
+                ['_variants', ' with material variants', false],
+            ].forEach(([suffix, description, shared]) => {
+                it('exports mixed UDIM and non-UDIM materials on one mesh' + description, function () {
+                    const gltfPath = path.resolve(outDirPath, '33_udim_mixed_material' + suffix + '.gltf');
+                    const asset = JSON.parse(fs.readFileSync(gltfPath));
+                    const bufferCache = {};
+
+                    assert.strictEqual(asset.meshes.length, 1);
+                    const meshPrimitives = asset.meshes[0].primitives;
+                    if (shared) {
+                        assert.strictEqual(new Set(meshPrimitives.map(p => p.attributes.POSITION)).size, 1);
+                    }
+
+                    // Material slot 1 is unused; slot 2 must not collide with either UDIM tile.
+                    // Read indexed positions, not accessor bounds, which may be shared.
+                    const primitives = meshPrimitives.map(primitive => {
+                        assert.strictEqual(primitive.mode ?? 4, 4);
+                        const material = asset.materials[primitive.material].name;
+                        const indices = getAccessorData(gltfPath, asset, primitive.indices, bufferCache);
+                        const positions = getAccessorData(gltfPath, asset, primitive.attributes.POSITION, bufferCache);
+                        const x = indices.map(i => positions[i * 3]);
+                        return [material, indices.length, Math.min(...x), Math.max(...x)];
+                    }).sort(([a], [b]) => a.localeCompare(b));
+
+                    assert.deepStrictEqual(primitives, [
+                        ['Mixed.1001', 6, 0, 1],
+                        ['Mixed.1002', 6, 2, 3],
+                        ['Plain', 6, 4, 5],
+                    ]);
+
+                    for (const primitive of meshPrimitives) {
+                        const material = asset.materials[primitive.material];
+                        const texture = material.pbrMetallicRoughness.baseColorTexture;
+                        const image = asset.images[asset.textures[texture.index].source];
+                        assert.pngPixelsEqual(
+                            path.resolve(outDirPath, decodeURIComponent(image.uri)),
+                            path.resolve('scenes', '33_udim_mixed_material', material.name + '.png'));
+
+                        // UDIM UVs are shifted, but ordinary repeating UVs must remain unchanged.
+                        const texCoord = texture.texCoord || 0;
+                        if (suffix === '_shared_custom_uv') {
+                            assert.strictEqual(texCoord, material.name === 'Plain' ? 0 : 1);
+                        }
+                        const uv = getAccessorData(gltfPath, asset, primitive.attributes['TEXCOORD_' + texCoord],
+                            bufferCache);
+                        const indices = getAccessorData(gltfPath, asset, primitive.indices, bufferCache);
+                        const coords = [...new Set(indices)].map(i => [uv[i * 2], uv[i * 2 + 1]])
+                            .sort(([u1, v1], [u2, v2]) => u1 - u2 || v1 - v2);
+                        const u = material.name === 'Plain' ? 1 : 0;
+                        assert.deepStrictEqual(coords, [
+                            [u + 0.125, 0.125], [u + 0.125, 0.875],
+                            [u + 0.875, 0.125], [u + 0.875, 0.875],
+                        ]);
+
+                        if (suffix === '_variants') {
+                            const variant = primitive.extensions?.KHR_materials_variants;
+                            if (material.name === 'Plain') {
+                                // Ordinary material variants must use the original sparse slot.
+                                assert.strictEqual(variant.mappings.length, 1);
+                                const mapping = variant.mappings[0];
+                                const alternate = asset.materials[mapping.material];
+                                assert.strictEqual(alternate.name, 'PlainVariant');
+                                assert.deepStrictEqual(mapping.variants, [0]);
+                                assert.strictEqual(asset.extensions.KHR_materials_variants.variants[0].name, 'Alternate');
+                                const alternateTexture = alternate.pbrMetallicRoughness.baseColorTexture;
+                                const alternateImage = asset.images[asset.textures[alternateTexture.index].source];
+                                assert.pngPixelsEqual(
+                                    path.resolve(outDirPath, decodeURIComponent(alternateImage.uri)),
+                                    path.resolve('scenes', '33_udim_mixed_material', 'Plain.png'));
+                            } else {
+                                // Unsplit variants must not be attached to UDIM tile primitives.
+                                assert.strictEqual(variant, undefined);
+                            }
+                        }
+                    }
+                });
+            });
+
             // These tests are disabled because they require an user extension to be registered
             /*it('exports addtional textures & images', function() {
                 let gltfPath_1 = path.resolve(outDirPath, '33_unused_texture_and_image.gltf');

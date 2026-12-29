@@ -117,11 +117,16 @@ def gather_primitives(
         if blender_mat is not None:
             export_settings['material_identifiers'][id(blender_mat)]['gltf'] = material
 
+        # Split UDIM primitives cannot reuse unsplit material variants: their
+        # textures and UVs would need the same tile processing as the base material.
+        # Keep variant lookup on the original slot for ordinary primitives only.
+        variant_material_idx = internal_primitive['material'] if udim_material is None else -1
+
         primitive = gltf2_io.MeshPrimitive(
             attributes=internal_primitive['attributes'],
             extensions=__gather_extensions(
                 blender_data,
-                internal_primitive['material'],
+                variant_material_idx,
                 internal_primitive['uvmap_attributes_index'],
                 internal_primitive.get('extensions'),
                 export_settings),

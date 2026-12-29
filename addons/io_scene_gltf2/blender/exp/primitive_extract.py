@@ -603,6 +603,13 @@ class PrimitiveCreator:
         # We also need to shuffle Vertex Color data if needed
 
         new_prim_indices = {}
+        # Allocate unique output primitive indices independently of Blender material slots.
+        # Keep the original slot in each key for material and variant lookup.
+        next_prim_index = 0
+        # UVs are moved to 0-1 in place, and a vertex can be used by several materials.
+        # Keep the original UVs to find the tile of each vertex, and move each vertex only once.
+        udim_original_uvs = {}
+        udim_shifted = {}
         self.additional_materials = []  # In case of UDIM
 
         self.uvmap_attribute_lists = []
@@ -713,7 +720,8 @@ class PrimitiveCreator:
             ##### UDIM #####
 
             if len(material_info['udim_info'].keys()) == 0:
-                new_prim_indices[material_idx] = self.prim_indices[material_idx]
+                new_prim_indices[(material_idx, next_prim_index)] = self.prim_indices[material_idx]
+                next_prim_index += 1
                 self.uvmap_attribute_lists.append(self.uvmap_attribute_list)
                 self.additional_materials.append(None)
                 continue
@@ -749,7 +757,8 @@ class PrimitiveCreator:
 
             if len(set(all_uvmaps.values())) > 1:
                 self.export_settings['log'].warning('We are not managing this case (multiple UVMap for UDIM)')
-                new_prim_indices[material_idx] = self.prim_indices[material_idx]
+                new_prim_indices[(material_idx, next_prim_index)] = self.prim_indices[material_idx]
+                next_prim_index += 1
                 self.uvmap_attribute_lists.append(self.uvmap_attribute_list)
                 self.additional_materials.append(None)
                 continue
@@ -759,10 +768,16 @@ class PrimitiveCreator:
             tex = list(material_info['udim_info'].keys())[0]
             image = material_info['udim_info'][tex]['image']
 
-            new_material_index = len(self.prim_indices.keys())
+            material_dot_indices = np.unique(self.prim_indices[material_idx])
 
             # Get UVMap used for UDIM
             uvmap_name = all_uvmaps[list(all_uvmaps.keys())[0]]
+
+            if uvmap_name not in udim_original_uvs:
+                udim_original_uvs[uvmap_name] = (
+                    self.dots[uvmap_name + '0'].copy(), self.dots[uvmap_name + '1'].copy())
+                udim_shifted[uvmap_name] = np.zeros(len(self.dots), dtype=bool)
+            uv_u, uv_v = udim_original_uvs[uvmap_name]
 
             # Retrieve tiles number
             tiles = [t.number for t in image.tiles]
@@ -782,29 +797,36 @@ class PrimitiveCreator:
                     # Manage tile limits (inclusive or not), avoiding to have the same vertex
                     # in two tiles, if the vertex is on the limit
                     if int("10" + str(v) + str(u + 1 + 1)) in tiles and int("10" + str(v + 1) + str(u + 1)) in tiles:
-                        indices = np.where((self.dots[uvmap_name + '0'] >= u) & (self.dots[uvmap_name + '0'] < (u + 1)) & (
-                            self.dots[uvmap_name + '1'] <= (1 - v)) & (self.dots[uvmap_name + '1'] > 1 - (v + 1)))[0]
+                        indices = np.where((uv_u >= u) & (uv_u < (u + 1)) & (
+                            uv_v <= (1 - v)) & (uv_v > 1 - (v + 1)))[0]
                     elif int("10" + str(v) + str(u + 1 + 1)) not in tiles and int("10" + str(v + 1) + str(u + 1)) in tiles:
-                        indices = np.where((self.dots[uvmap_name + '0'] >= u) & (self.dots[uvmap_name + '0'] <= (u + 1)) & (
-                            self.dots[uvmap_name + '1'] <= (1 - v)) & (self.dots[uvmap_name + '1'] > 1 - (v + 1)))[0]
+                        indices = np.where((uv_u >= u) & (uv_u <= (u + 1)) & (
+                            uv_v <= (1 - v)) & (uv_v > 1 - (v + 1)))[0]
                     elif int("10" + str(v) + str(u + 1 + 1)) in tiles and int("10" + str(v + 1) + str(u + 1)) not in tiles:
-                        indices = np.where((self.dots[uvmap_name + '0'] >= u) & (self.dots[uvmap_name + '0'] < (u + 1)) & (
-                            self.dots[uvmap_name + '1'] <= (1 - v)) & (self.dots[uvmap_name + '1'] >= 1 - (v + 1)))[0]
+                        indices = np.where((uv_u >= u) & (uv_u < (u + 1)) & (
+                            uv_v <= (1 - v)) & (uv_v >= 1 - (v + 1)))[0]
                     else:
-                        indices = np.where((self.dots[uvmap_name + '0'] >= u) & (self.dots[uvmap_name + '0'] <= (u + 1)) & (
-                            self.dots[uvmap_name + '1'] <= (1 - v)) & (self.dots[uvmap_name + '1'] >= 1 - (v + 1)))[0]
+                        indices = np.where((uv_u >= u) & (uv_u <= (u + 1)) & (
+                            uv_v <= (1 - v)) & (uv_v >= 1 - (v + 1)))[0]
+
+                    # Only shift UVs belonging to this material. Ordinary materials may
+                    # use repeating UVs in the same tile and must keep those coordinates.
+                    indices = np.intersect1d(indices, material_dot_indices, assume_unique=True)
 
                     # If no vertex in this tile, continue
                     if indices.shape[0] == 0:
                         continue
 
                     # Reset UVMap to 0-1 : reset to Blender UVMAP => slide to 0-1 => go to glTF UVMap
-                    self.dots[uvmap_name + '1'][indices] -= 1
-                    self.dots[uvmap_name + '1'][indices] *= -1
-                    self.dots[uvmap_name + '0'][indices] -= u
-                    self.dots[uvmap_name + '1'][indices] -= v
-                    self.dots[uvmap_name + '1'][indices] *= -1
-                    self.dots[uvmap_name + '1'][indices] += 1
+                    # Only vertices not already moved by a previous material
+                    to_shift = indices[~udim_shifted[uvmap_name][indices]]
+                    udim_shifted[uvmap_name][to_shift] = True
+                    self.dots[uvmap_name + '1'][to_shift] -= 1
+                    self.dots[uvmap_name + '1'][to_shift] *= -1
+                    self.dots[uvmap_name + '0'][to_shift] -= u
+                    self.dots[uvmap_name + '1'][to_shift] -= v
+                    self.dots[uvmap_name + '1'][to_shift] *= -1
+                    self.dots[uvmap_name + '1'][to_shift] += 1
 
                     # Now, get every triangle, and check that it belongs to this tile
                     # Assume that we can check only the first vertex of each triangle (=> No
@@ -815,9 +837,12 @@ class PrimitiveCreator:
                             new_triangle_indices.append(self.prim_indices[material_idx][idx])
                             new_triangle_indices.append(self.prim_indices[material_idx][idx + 1])
                             new_triangle_indices.append(self.prim_indices[material_idx][idx + 2])
-                    new_prim_indices[new_material_index] = np.array(new_triangle_indices, dtype=np.uint32)
+                    # The tile can contain only vertices of other materials
+                    if len(new_triangle_indices) == 0:
+                        continue
+                    new_prim_indices[(material_idx, next_prim_index)] = np.array(new_triangle_indices, dtype=np.uint32)
                     self.uvmap_attribute_lists.append(self.uvmap_attribute_list)
-                    new_material_index += 1
+                    next_prim_index += 1
 
                     # Now we have to create a new material for this tile
                     # This will be the existing material, but with new textures
@@ -934,6 +959,7 @@ class PrimitiveCreator:
 
     def primitive_creation_shared(self):
         primitives = []
+        additional_materials = []
         self.dots, shared_dot_indices = fast_structured_np_unique(self.dots, return_inverse=True)
 
         self.blender_idxs = self.dots['vertex_index']
@@ -942,7 +968,9 @@ class PrimitiveCreator:
 
         next_texcoor_idx = self.tex_coord_max
         uvmap_attributes_index = {}
-        for attr in self.uvmap_attribute_list:
+        # Shared accessors must contain all custom UV attributes used by the primitives,
+        # not just those of the last material in the mesh.
+        for attr in dict.fromkeys(attr for attrs in self.uvmap_attribute_lists for attr in attrs):
             res = np.empty((len(self.dots), 2), dtype=gltf2_blender_conversion.get_numpy_type('FLOAT2'))
             for i in range(2):
                 res[:, i] = self.dots[attr + str(i)]
@@ -979,7 +1007,8 @@ class PrimitiveCreator:
                 self.attributes['JOINTS_%d' % i] = js
                 self.attributes['WEIGHTS_%d' % i] = ws
 
-        for material_idx, dot_indices in self.prim_indices.items():
+        for ((material_idx, _), dot_indices), additional_material in zip(
+                self.prim_indices.items(), self.additional_materials):
             indices = shared_dot_indices[dot_indices]
 
             if len(indices) == 0:
@@ -991,21 +1020,24 @@ class PrimitiveCreator:
                 'material': material_idx,
                 'uvmap_attributes_index': uvmap_attributes_index
             })
+            additional_materials.append(additional_material)
 
         # Manage edges & points primitives.
         # One for edges, one for points
         # No material for them, so only one primitive for each
         has_triangle_primitive = len(primitives) != 0
-        primitives.extend(self.primitive_creation_edges_and_points())
+        edges_and_points = self.primitive_creation_edges_and_points()
+        primitives.extend(edges_and_points)
+        additional_materials.extend([None] * len(edges_and_points))
 
         self.export_settings['log'].info('Primitives created: %d' % len(primitives))
 
-        return primitives, [None] * len(primitives), self.attributes if has_triangle_primitive else None
+        return primitives, additional_materials, self.attributes if has_triangle_primitive else None
 
     def primitive_creation_not_shared(self):
         primitives = []
 
-        for (material_idx, dot_indices), uvmap_attribute_list in zip(
+        for ((material_idx, _), dot_indices), uvmap_attribute_list in zip(
                 self.prim_indices.items(), self.uvmap_attribute_lists):
             # Extract just dots used by this primitive, deduplicate them, and
             # calculate indices into this deduplicated list.
