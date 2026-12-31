@@ -22,6 +22,7 @@
 # - Fix min/max accessor check
 # - Convert extensions to dict
 # - Convert extras to dict
+# - Rename TextureInfo to TextureInfo
 
 # TODO: add __slots__ to all classes by extending the generator
 
@@ -1044,7 +1045,7 @@ class Image:
 
 
 @dataclass
-class EmissiveTexture:
+class TextureInfo:
     """The emissive texture binding object.
 
     The base color texture binding object.
@@ -1067,14 +1068,14 @@ class EmissiveTexture:
     extras: Any = None
 
     @staticmethod
-    def from_dict(obj: Any) -> 'EmissiveTexture':
+    def from_dict(obj: Any) -> 'TextureInfo':
         assert isinstance(obj, dict)
         index = from_int(obj.get("index"))
         tex_coord = from_union([from_int, from_none], obj.get("texCoord"))
         extensions = from_union([lambda x: from_dict(lambda x: from_dict(
             lambda x: x, x), x), from_none], obj.get("extensions"))
         extras = obj.get("extras")
-        return EmissiveTexture(index, tex_coord, extensions, extras)
+        return TextureInfo(index, tex_coord, extensions, extras)
 
     def to_dict(self) -> dict:
         result: dict = {}
@@ -1208,13 +1209,13 @@ class PbrMetallicRoughness:
     base_color_factor: list[float] | None = None
     """The linear factors for the base color of the material."""
 
-    base_color_texture: EmissiveTexture | None = None
+    base_color_texture: TextureInfo | None = None
     """The base color texture binding object."""
 
     metallic_factor: float | None = None
     """The linear factor for the metalness of the material."""
 
-    metallic_roughness_texture: EmissiveTexture | None = None
+    metallic_roughness_texture: TextureInfo | None = None
     """The metallic-roughness texture binding object."""
 
     roughness_factor: float | None = None
@@ -1227,10 +1228,10 @@ class PbrMetallicRoughness:
     def from_dict(obj: Any) -> 'PbrMetallicRoughness':
         assert isinstance(obj, dict)
         base_color_factor = from_union([lambda x: from_list(from_float, x), from_none], obj.get("baseColorFactor"))
-        base_color_texture = from_union([EmissiveTexture.from_dict, from_none], obj.get("baseColorTexture"))
+        base_color_texture = from_union([TextureInfo.from_dict, from_none], obj.get("baseColorTexture"))
         metallic_factor = from_union([from_float, from_none], obj.get("metallicFactor"))
         metallic_roughness_texture = from_union(
-            [EmissiveTexture.from_dict, from_none], obj.get("metallicRoughnessTexture"))
+            [TextureInfo.from_dict, from_none], obj.get("metallicRoughnessTexture"))
         roughness_factor = from_union([from_float, from_none], obj.get("roughnessFactor"))
         extensions = from_union([lambda x: from_dict(lambda x: from_dict(
             lambda x: x, x), x), from_none], obj.get("extensions"))
@@ -1251,12 +1252,12 @@ class PbrMetallicRoughness:
                 [lambda x: from_list(to_float, x), from_none], self.base_color_factor)
         if self.base_color_texture is not None:
             result["baseColorTexture"] = from_union(
-                [lambda x: to_class(EmissiveTexture, x), from_none], self.base_color_texture)
+                [lambda x: to_class(TextureInfo, x), from_none], self.base_color_texture)
         if self.metallic_factor is not None:
             result["metallicFactor"] = from_union([to_float, from_none], self.metallic_factor)
         if self.metallic_roughness_texture is not None:
             result["metallicRoughnessTexture"] = from_union(
-                [lambda x: to_class(EmissiveTexture, x), from_none], self.metallic_roughness_texture)
+                [lambda x: to_class(TextureInfo, x), from_none], self.metallic_roughness_texture)
         if self.roughness_factor is not None:
             result["roughnessFactor"] = from_union([to_float, from_none], self.roughness_factor)
         if self.extensions is not None:
@@ -1294,7 +1295,7 @@ class Material:
     emissive_strength: float | None = None
     """The multiplier for the luminance of the emissive light source."""
 
-    emissive_texture: EmissiveTexture | None = None
+    emissive_texture: TextureInfo | None = None
     """The emissive texture binding object."""
 
     normal_texture: NormalTexture | None = None
@@ -1318,7 +1319,7 @@ class Material:
         double_sided = from_union([from_bool, from_none], obj.get("doubleSided"))
         emissive_factor = from_union([lambda x: from_list(from_float, x), from_none], obj.get("emissiveFactor"))
         emissive_strength = from_union([from_float, from_none], obj.get("emissiveStrength"))
-        emissive_texture = from_union([EmissiveTexture.from_dict, from_none], obj.get("emissiveTexture"))
+        emissive_texture = from_union([TextureInfo.from_dict, from_none], obj.get("emissiveTexture"))
         normal_texture = from_union([NormalTexture.from_dict, from_none], obj.get("normalTexture"))
         occlusion_texture = from_union([OcclusionTexture.from_dict, from_none], obj.get("occlusionTexture"))
         pbr_metallic_roughness = from_union(
@@ -1355,7 +1356,7 @@ class Material:
             result["emissiveStrength"] = from_union([to_float, from_none], self.emissive_strength)
         if self.emissive_texture is not None:
             result["emissiveTexture"] = from_union(
-                [lambda x: to_class(EmissiveTexture, x), from_none], self.emissive_texture)
+                [lambda x: to_class(TextureInfo, x), from_none], self.emissive_texture)
         if self.normal_texture is not None:
             result["normalTexture"] = from_union([lambda x: to_class(NormalTexture, x), from_none], self.normal_texture)
         if self.occlusion_texture is not None:
