@@ -120,7 +120,7 @@ class GlTF2Exporter:
             gltf2_io.TextureInfo,
             gltf2_io.MaterialPBRMetallicRoughness,
             gltf2_io.NormalTexture,
-            gltf2_io.MaterialOcclusionTextureInfoClass
+            gltf2_io.OcclusionTexture
         ]
 
         self.__traverse(asset)
