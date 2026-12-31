@@ -14,7 +14,7 @@
 
 from ...io.com.gltf2_io import (
     TextureInfo,
-    MaterialNormalTextureInfoClass,
+    NormalTexture,
     MaterialPBRMetallicRoughness,
 )
 from .texture import texture
@@ -182,7 +182,7 @@ def normal_map(
     normal_socket = None
 
     if isinstance(tex_info, dict):
-        tex_info = MaterialNormalTextureInfoClass.from_dict(tex_info)
+        tex_info = NormalTexture.from_dict(tex_info)
 
     if not tex_info:
         return normal_socket, None

@@ -449,7 +449,7 @@ def get_new_material_texture_shared(base, node):
         return
     if type(node) in [gltf2_io.TextureInfo,
                       gltf2_io.MaterialOcclusionTextureInfoClass,
-                      gltf2_io.MaterialNormalTextureInfoClass]:
+                      gltf2_io.NormalTexture]:
         node.index = base.index
     else:
         if hasattr(node, '__dict__'):

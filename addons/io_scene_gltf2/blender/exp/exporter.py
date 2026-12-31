@@ -119,7 +119,7 @@ class GlTF2Exporter:
             gltf2_io.MeshPrimitive,
             gltf2_io.TextureInfo,
             gltf2_io.MaterialPBRMetallicRoughness,
-            gltf2_io.MaterialNormalTextureInfoClass,
+            gltf2_io.NormalTexture,
             gltf2_io.MaterialOcclusionTextureInfoClass
         ]
 
