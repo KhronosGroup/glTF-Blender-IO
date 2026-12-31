@@ -441,7 +441,8 @@ class AnimationSampler:
         if self.interpolation is not None:
             result["interpolation"] = from_union([from_str, from_none], self.interpolation)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions) if self.extras is not None:
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        if self.extras is not None:
             result["extras"] = self.extras
         return result
 
