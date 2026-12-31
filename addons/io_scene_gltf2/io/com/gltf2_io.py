@@ -23,6 +23,7 @@
 # - Convert extensions to dict
 # - Convert extras to dict
 # - Rename TextureInfo to TextureInfo
+# - Make all classes hashable by setting eq=False in dataclass decorator
 
 # TODO: add __slots__ to all classes by extending the generator
 
@@ -109,7 +110,7 @@ def from_extra(x):
     return extension_to_dict(x)
 
 
-@dataclass
+@dataclass(eq=False)
 class AccessorSparseIndices:
     """The descriptor of the indices of replaced accessor elements.
 
@@ -151,7 +152,7 @@ class AccessorSparseIndices:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class AccessorSparseValues:
     """The descriptor of the source of replacement elements.
 
@@ -190,7 +191,7 @@ class AccessorSparseValues:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class AccessorSparse:
     """The descriptor of sparsely-encoded accessor elements.
 
@@ -229,7 +230,7 @@ class AccessorSparse:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Accessor:
     """Descriptor of a finite non-empty sequence of typed values usually sourced from a buffer
     view.
@@ -331,7 +332,7 @@ class Accessor:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class AnimationChannelTarget:
     """The descriptor of the animated property.
 
@@ -371,7 +372,7 @@ class AnimationChannelTarget:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class AnimationChannel:
     """The descriptor of the animated property combined with the sampler providing its keyframe
     data.
@@ -408,7 +409,7 @@ class AnimationChannel:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class AnimationSampler:
     """Combination of timestamps, keyframe data, and the interpolation mode.
 
@@ -453,7 +454,7 @@ class AnimationSampler:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Animation:
     """Descriptors of the animated properties (channels) and their keyframe data (samplers).
 
@@ -502,7 +503,7 @@ class Animation:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Asset:
     """Metadata about the glTF asset.
 
@@ -560,7 +561,7 @@ class Asset:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class BufferView:
     """A span of bytes in a buffer.
 
@@ -627,7 +628,7 @@ class BufferView:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Buffer:
     """Reference to a binary buffer resource.
 
@@ -683,7 +684,7 @@ class Buffer:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class CameraOrthographic:
     """Orthographic projection parameters.
 
@@ -731,7 +732,7 @@ class CameraOrthographic:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class CameraPerspective:
     """Perspective projection parameters.
 
@@ -783,7 +784,7 @@ class CameraPerspective:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Camera:
     """Camera's parameters.
 
@@ -836,7 +837,7 @@ class Camera:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class ExternalAsset:
     """An external asset that references a file in the `files` array and may be instantiated by
     any node.
@@ -881,7 +882,7 @@ class ExternalAsset:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class FileReferenceToExternalFileRemapAlias:
     """Used to alias files referenced within an external file to other paths by the parent.
 
@@ -919,7 +920,7 @@ class FileReferenceToExternalFileRemapAlias:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class FileReference:
     """A reference to an external file. Files **MAY** be referenced by a URI (or IRI) or a
     buffer view index.
@@ -985,7 +986,7 @@ class FileReference:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Image:
     """Reference to an image resource.
 
@@ -1044,7 +1045,7 @@ class Image:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class TextureInfo:
     """The emissive texture binding object.
 
@@ -1089,7 +1090,7 @@ class TextureInfo:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class NormalTexture:
     """The tangent-space normal texture binding object.
 
@@ -1143,7 +1144,7 @@ class NormalTexture:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class OcclusionTexture:
     """The occlusion texture binding object.
 
@@ -1197,7 +1198,7 @@ class OcclusionTexture:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class PbrMetallicRoughness:
     """A set of parameter values that are used to define the metallic-roughness material model
     from Physically-Based Rendering (PBR) methodology.
@@ -1267,7 +1268,7 @@ class PbrMetallicRoughness:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Material:
     """The material parameters.
 
@@ -1374,7 +1375,7 @@ class Material:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class MeshPrimitive:
     """Geometry to be rendered with the given material.
 
@@ -1434,7 +1435,7 @@ class MeshPrimitive:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Mesh:
     """Mesh primitives to instantiate.
 
@@ -1485,7 +1486,7 @@ class Mesh:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class BoundingVolume:
     """The bounding volume of the node.
 
@@ -1540,7 +1541,7 @@ class BoundingVolume:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Node:
     """A node in the node hierarchy.
 
@@ -1668,7 +1669,7 @@ class Node:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Sampler:
     """Texture sampler properties for filtering and wrapping modes.
 
@@ -1734,7 +1735,7 @@ class Sampler:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Scene:
     """Visual objects, such as nodes, to render.
 
@@ -1779,7 +1780,7 @@ class Scene:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class BoxShape:
     """Parameter values defining a box shape.
 
@@ -1816,7 +1817,7 @@ class BoxShape:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class CapsuleShape:
     """Parameter values defining a capsule shape.
 
@@ -1869,7 +1870,7 @@ class CapsuleShape:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class ConvexMeshShape:
     """Parameter values defining a convex mesh shape.
 
@@ -1904,7 +1905,7 @@ class ConvexMeshShape:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class CylinderShape:
     """Parameter values defining a cylinder shape.
 
@@ -1956,7 +1957,7 @@ class CylinderShape:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class GenericMeshShape:
     """Parameter values defining a generic mesh shape.
 
@@ -1991,7 +1992,7 @@ class GenericMeshShape:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class PlaneShape:
     """Parameter values defining a plane shape.
 
@@ -2036,7 +2037,7 @@ class PlaneShape:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class SphereShape:
     """Parameter values defining a sphere shape.
 
@@ -2073,7 +2074,7 @@ class SphereShape:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class ShapeResource:
     """A generic, re-usable shape definition with no inherent meaning attached to it.
 
@@ -2160,7 +2161,7 @@ class ShapeResource:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Skin:
     """Joints and matrices defining a skin.
 
@@ -2217,7 +2218,7 @@ class Skin:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Texture:
     """Combination of the texture's source and sampler.
 
@@ -2268,7 +2269,7 @@ class Texture:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class GlTFProperty:
     """The descriptor of the indices of replaced accessor elements.
 
@@ -2299,7 +2300,7 @@ class GlTFProperty:
         return result
 
 
-@dataclass
+@dataclass(eq=False)
 class Gltf:
     """The root object for a glTF asset.
 
