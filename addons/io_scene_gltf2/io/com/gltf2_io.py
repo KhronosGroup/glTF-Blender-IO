@@ -20,6 +20,7 @@
 # This file contains the following modifications to the generated glTF 2.1 JSON Scheme code:
 
 # - Fix min/max accessor check
+# - Convert extensions to dict
 
 # TODO: add __slots__ to all classes by extending the generator
 
@@ -84,6 +85,24 @@ def to_float(x: Any) -> float:
     return x
 
 
+def extension_to_dict(obj):
+    if hasattr(obj, 'to_list'):
+        obj = obj.to_list()
+    if hasattr(obj, 'to_dict'):
+        obj = obj.to_dict()
+    if isinstance(obj, list):
+        return [extension_to_dict(x) for x in obj]
+    elif isinstance(obj, dict):
+        return {k: extension_to_dict(v) for (k, v) in obj.items()}
+    return obj
+
+
+def from_extension(x):
+    x = extension_to_dict(x)
+    assert isinstance(x, dict)
+    return x
+
+
 @dataclass
 class AccessorSparseIndices:
     """The descriptor of the indices of replaced accessor elements.
@@ -120,8 +139,7 @@ class AccessorSparseIndices:
         if self.byte_offset is not None:
             result["byteOffset"] = from_union([from_int, from_none], self.byte_offset)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -160,8 +178,7 @@ class AccessorSparseValues:
         if self.byte_offset is not None:
             result["byteOffset"] = from_union([from_int, from_none], self.byte_offset)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -200,8 +217,7 @@ class AccessorSparse:
         result["indices"] = to_class(AccessorSparseIndices, self.indices)
         result["values"] = to_class(AccessorSparseValues, self.values)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -303,8 +319,7 @@ class Accessor:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -344,8 +359,7 @@ class AnimationChannelTarget:
         if self.node is not None:
             result["node"] = from_union([from_int, from_none], self.node)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -382,8 +396,7 @@ class AnimationChannel:
         result["sampler"] = from_int(self.sampler)
         result["target"] = to_class(AnimationChannelTarget, self.target)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -428,9 +441,7 @@ class AnimationSampler:
         if self.interpolation is not None:
             result["interpolation"] = from_union([from_str, from_none], self.interpolation)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
-        if self.extras is not None:
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions) if self.extras is not None:
             result["extras"] = self.extras
         return result
 
@@ -478,8 +489,7 @@ class Animation:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -537,8 +547,7 @@ class Asset:
         if self.thumbnail is not None:
             result["thumbnail"] = from_union([from_int, from_none], self.thumbnail)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -605,8 +614,7 @@ class BufferView:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -662,8 +670,7 @@ class Buffer:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -711,8 +718,7 @@ class CameraOrthographic:
         result["zfar"] = to_float(self.zfar)
         result["znear"] = to_float(self.znear)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -764,8 +770,7 @@ class CameraPerspective:
         if self.zfar is not None:
             result["zfar"] = from_union([to_float, from_none], self.zfar)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -818,8 +823,7 @@ class Camera:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -864,8 +868,7 @@ class ExternalAsset:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -903,8 +906,7 @@ class FileReferenceToExternalFileRemapAlias:
         result["alias"] = from_str(self.alias)
         result["file"] = from_int(self.file)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -970,8 +972,7 @@ class FileReference:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1030,8 +1031,7 @@ class Image:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1076,8 +1076,7 @@ class EmissiveTexture:
         if self.tex_coord is not None:
             result["texCoord"] = from_union([from_int, from_none], self.tex_coord)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1131,8 +1130,7 @@ class NormalTexture:
         if self.tex_coord is not None:
             result["texCoord"] = from_union([from_int, from_none], self.tex_coord)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1186,8 +1184,7 @@ class OcclusionTexture:
         if self.tex_coord is not None:
             result["texCoord"] = from_union([from_int, from_none], self.tex_coord)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1257,8 +1254,7 @@ class PbrMetallicRoughness:
         if self.roughness_factor is not None:
             result["roughnessFactor"] = from_union([to_float, from_none], self.roughness_factor)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1365,8 +1361,7 @@ class Material:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1426,8 +1421,7 @@ class MeshPrimitive:
             result["targets"] = from_union([lambda x: from_list(
                 lambda x: from_dict(from_int, x), x), from_none], self.targets)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1478,8 +1472,7 @@ class Mesh:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1534,8 +1527,7 @@ class BoundingVolume:
         if self.translation is not None:
             result["translation"] = from_union([lambda x: from_list(to_float, x), from_none], self.translation)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1663,8 +1655,7 @@ class Node:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1730,8 +1721,7 @@ class Sampler:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1776,8 +1766,7 @@ class Scene:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1814,8 +1803,7 @@ class BoxShape:
         if self.size is not None:
             result["size"] = from_union([lambda x: from_list(to_float, x), from_none], self.size)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1868,8 +1856,7 @@ class CapsuleShape:
         if self.radius_top is not None:
             result["radiusTop"] = from_union([to_float, from_none], self.radius_top)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1904,8 +1891,7 @@ class ConvexMeshShape:
         result: dict = {}
         result["mesh"] = from_int(self.mesh)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1957,8 +1943,7 @@ class CylinderShape:
         if self.radius_top is not None:
             result["radiusTop"] = from_union([to_float, from_none], self.radius_top)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -1993,8 +1978,7 @@ class GenericMeshShape:
         result: dict = {}
         result["mesh"] = from_int(self.mesh)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -2039,8 +2023,7 @@ class PlaneShape:
         if self.size_z is not None:
             result["sizeZ"] = from_union([to_float, from_none], self.size_z)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -2077,8 +2060,7 @@ class SphereShape:
         if self.radius is not None:
             result["radius"] = from_union([to_float, from_none], self.radius)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -2165,8 +2147,7 @@ class ShapeResource:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -2223,8 +2204,7 @@ class Skin:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -2275,8 +2255,7 @@ class Texture:
         if self.name is not None:
             result["name"] = from_union([from_str, from_none], self.name)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -2307,8 +2286,7 @@ class GlTFProperty:
         result: dict = {}
         result["pointer"] = from_str(self.pointer)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
@@ -2496,8 +2474,7 @@ class Gltf:
             result["uniqueIds"] = from_union([lambda x: from_dict(
                 lambda x: to_class(GlTFProperty, x), x), from_none], self.unique_ids)
         if self.extensions is not None:
-            result["extensions"] = from_union([lambda x: from_dict(
-                lambda x: from_dict(lambda x: x, x), x), from_none], self.extensions)
+            result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         if self.extras is not None:
             result["extras"] = self.extras
         return result
