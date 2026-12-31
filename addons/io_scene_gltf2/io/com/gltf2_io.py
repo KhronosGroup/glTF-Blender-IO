@@ -16,6 +16,11 @@
 # command used:
 # quicktype --src glTF.schema.json --src-lang schema -t gltf --lang python --python-version 3.10
 
+# NOTE:
+# This file contains the following modifications to the generated glTF 2.1 JSON Scheme code:
+
+# - Fix min/max accessor check
+
 # TODO: add __slots__ to all classes by extending the generator
 
 from dataclasses import dataclass
@@ -75,7 +80,7 @@ def from_bool(x: Any) -> bool:
 
 
 def to_float(x: Any) -> float:
-    assert isinstance(x, (int, float))
+    assert isinstance(x, (int, float)) and not isinstance(x, bool)
     return x
 
 
