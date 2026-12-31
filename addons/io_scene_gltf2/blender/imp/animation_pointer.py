@@ -695,7 +695,7 @@ class BlenderPointerAnim():
             gltf.log.warning("Unsupported animation target: %s" % pointer_tab)
             return  # Should not happen if all specification is managed
 
-        fps = bpy.context.scene.render.fps
+        fps = (bpy.context.scene.render.fps / bpy.context.scene.render.fps_base)
 
         coords = [0] * (2 * len(keys))
         coords[::2] = (key[0] * fps for key in keys)

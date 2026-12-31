@@ -186,7 +186,7 @@ def __convert_keyframes(
             transform = mathutils.Matrix.Identity(4).freeze()
 
     values = []
-    fps = (bpy.context.scene.render.fps * bpy.context.scene.render.fps_base)
+    fps = (bpy.context.scene.render.fps / bpy.context.scene.render.fps_base)
     for keyframe in keyframes:
 
         if extra_mode is True:
