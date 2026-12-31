@@ -15,7 +15,7 @@
 from ...io.com.gltf2_io import (
     TextureInfo,
     NormalTexture,
-    MaterialPBRMetallicRoughness,
+    PbrMetallicRoughness,
 )
 from .texture import texture
 
@@ -34,7 +34,7 @@ class MaterialHelper:
         self.vertex_color = vertex_color
         if pymat.pbr_metallic_roughness is None:
             pymat.pbr_metallic_roughness = \
-                MaterialPBRMetallicRoughness.from_dict({})
+                PbrMetallicRoughness.from_dict({})
             # We need to initialize the animations array, for KHR_animation_pointer
             pymat.pbr_metallic_roughness.animations = []
         self.settings_node = None

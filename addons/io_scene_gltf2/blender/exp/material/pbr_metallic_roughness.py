@@ -44,7 +44,7 @@ def gather_material_pbr_metallic_roughness(bmat, orm_texture, export_settings):
 
     base_color_factor, vc_info, alpha_info = __gather_base_color_factor(bmat, export_settings)
 
-    material = gltf2_io.MaterialPBRMetallicRoughness(
+    material = gltf2_io.PbrMetallicRoughness(
         base_color_factor=base_color_factor,
         base_color_texture=base_color_texture,
         extensions=__gather_extensions(bmat, export_settings),
@@ -274,7 +274,7 @@ def __gather_roughness_factor(bmat, export_settings):
 
 
 def get_default_pbr_for_emissive_node():
-    return gltf2_io.MaterialPBRMetallicRoughness(
+    return gltf2_io.PbrMetallicRoughness(
         base_color_factor=[0.0, 0.0, 0.0, 1.0],
         base_color_texture=None,
         extensions=None,

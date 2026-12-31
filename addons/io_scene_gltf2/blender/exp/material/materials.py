@@ -785,7 +785,7 @@ def __export_unlit(bmat, export_settings):
         normal_texture=None,
         occlusion_texture=None,
 
-        pbr_metallic_roughness=gltf2_io.MaterialPBRMetallicRoughness(
+        pbr_metallic_roughness=gltf2_io.PbrMetallicRoughness(
             base_color_factor=base_color_factor,
             base_color_texture=base_color_texture,
             metallic_factor=0.0,

@@ -118,7 +118,7 @@ class GlTF2Exporter:
             gltf2_io.CameraPerspective,
             gltf2_io.MeshPrimitive,
             gltf2_io.TextureInfo,
-            gltf2_io.MaterialPBRMetallicRoughness,
+            gltf2_io.PbrMetallicRoughness,
             gltf2_io.NormalTexture,
             gltf2_io.OcclusionTexture
         ]
