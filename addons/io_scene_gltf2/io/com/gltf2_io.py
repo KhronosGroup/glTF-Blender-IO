@@ -143,8 +143,7 @@ class AccessorSparseIndices:
         result["bufferView"] = from_int(self.buffer_view)
         result["byteOffset"] = from_union([from_int, from_none], self.byte_offset)
         result["componentType"] = from_int(self.component_type)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
         result["extras"] = from_extra(self.extras)
         return result
 
@@ -208,11 +207,10 @@ class AccessorSparse:
     def to_dict(self):
         result = {}
         result["count"] = from_int(self.count)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["indices"] = to_class(AccessorSparseIndices, self.indices)
         result["values"] = to_class(AccessorSparseValues, self.values)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -262,15 +260,14 @@ class Accessor:
         result["byteOffset"] = from_union([from_int, from_none], self.byte_offset)
         result["componentType"] = from_int(self.component_type)
         result["count"] = from_int(self.count)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["max"] = from_union([lambda x: from_list(to_float, x), from_none], self.max)
         result["min"] = from_union([lambda x: from_list(to_float, x), from_none], self.min)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["normalized"] = from_union([from_bool, from_none], self.normalized)
         result["sparse"] = from_union([lambda x: to_class(AccessorSparse, x), from_none], self.sparse)
         result["type"] = from_str(self.type)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -298,11 +295,10 @@ class AnimationChannelTarget:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["node"] = from_union([from_int, from_none], self.node)
         result["path"] = from_str(self.path)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -327,11 +323,10 @@ class AnimationChannel:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["sampler"] = from_int(self.sampler)
         result["target"] = to_class(AnimationChannelTarget, self.target)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -360,12 +355,11 @@ class AnimationSampler:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["input"] = from_int(self.input)
         result["interpolation"] = from_union([from_str, from_none], self.interpolation)
         result["output"] = from_int(self.output)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -393,11 +387,10 @@ class Animation:
     def to_dict(self):
         result = {}
         result["channels"] = from_list(lambda x: to_class(AnimationChannel, x), self.channels)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["samplers"] = from_list(lambda x: to_class(AnimationSampler, x), self.samplers)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -427,12 +420,11 @@ class Asset:
     def to_dict(self):
         result = {}
         result["copyright"] = from_union([from_str, from_none], self.copyright)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["generator"] = from_union([from_str, from_none], self.generator)
         result["minVersion"] = from_union([from_str, from_none], self.min_version)
         result["version"] = from_str(self.version)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -469,11 +461,10 @@ class BufferView:
         result["byteLength"] = from_int(self.byte_length)
         result["byteOffset"] = from_union([from_int, from_none], self.byte_offset)
         result["byteStride"] = from_union([from_int, from_none], self.byte_stride)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["target"] = from_union([from_int, from_none], self.target)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -501,11 +492,11 @@ class Buffer:
     def to_dict(self):
         result = {}
         result["byteLength"] = from_int(self.byte_length)
+        result["uri"] = from_union([from_str, from_none], self.uri)
+        result["name"] = from_union([from_str, from_none], self.name)
         result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
                                           self.extensions)
         result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
-        result["uri"] = from_union([from_str, from_none], self.uri)
         return result
 
 
@@ -534,13 +525,12 @@ class CameraOrthographic:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["xmag"] = to_float(self.xmag)
         result["ymag"] = to_float(self.ymag)
         result["zfar"] = to_float(self.zfar)
         result["znear"] = to_float(self.znear)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -570,12 +560,11 @@ class CameraPerspective:
     def to_dict(self):
         result = {}
         result["aspectRatio"] = from_union([to_float, from_none], self.aspect_ratio)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["yfov"] = to_float(self.yfov)
         result["zfar"] = from_union([to_float, from_none], self.zfar)
         result["znear"] = to_float(self.znear)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -606,13 +595,12 @@ class Camera:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["orthographic"] = from_union([lambda x: to_class(CameraOrthographic, x), from_none], self.orthographic)
         result["perspective"] = from_union([lambda x: to_class(CameraPerspective, x), from_none], self.perspective)
         result["type"] = from_str(self.type)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -644,12 +632,11 @@ class Image:
     def to_dict(self):
         result = {}
         result["bufferView"] = from_union([from_int, from_none], self.buffer_view)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["mimeType"] = from_union([from_str, from_none], self.mime_type)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["uri"] = from_union([from_str, from_none], self.uri)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -681,11 +668,10 @@ class TextureInfo:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["index"] = from_int(self.index)
         result["texCoord"] = from_union([from_int, from_none], self.tex_coord)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -715,12 +701,11 @@ class MaterialNormalTextureInfoClass:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["index"] = from_int(self.index)
         result["scale"] = from_union([to_float, from_none], self.scale)
+        result["index"] = from_int(self.index)
         result["texCoord"] = from_union([from_int, from_none], self.tex_coord)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -750,12 +735,11 @@ class MaterialOcclusionTextureInfoClass:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["index"] = from_int(self.index)
         result["strength"] = from_union([to_float, from_none], self.strength)
+        result["index"] = from_int(self.index)
         result["texCoord"] = from_union([from_int, from_none], self.tex_coord)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -797,13 +781,12 @@ class MaterialPBRMetallicRoughness:
         result["baseColorFactor"] = from_union([lambda x: from_list(to_float, x), from_none], self.base_color_factor)
         result["baseColorTexture"] = from_union([lambda x: to_class(TextureInfo, x), from_none],
                                                 self.base_color_texture)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["metallicFactor"] = from_union([to_float, from_none], self.metallic_factor)
         result["metallicRoughnessTexture"] = from_union([lambda x: to_class(TextureInfo, x), from_none],
                                                         self.metallic_roughness_texture)
         result["roughnessFactor"] = from_union([to_float, from_none], self.roughness_factor)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -851,16 +834,16 @@ class Material:
         result["doubleSided"] = from_union([from_bool, from_none], self.double_sided)
         result["emissiveFactor"] = from_union([lambda x: from_list(to_float, x), from_none], self.emissive_factor)
         result["emissiveTexture"] = from_union([lambda x: to_class(TextureInfo, x), from_none], self.emissive_texture)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["normalTexture"] = from_union([lambda x: to_class(MaterialNormalTextureInfoClass, x), from_none],
                                              self.normal_texture)
         result["occlusionTexture"] = from_union([lambda x: to_class(MaterialOcclusionTextureInfoClass, x), from_none],
                                                 self.occlusion_texture)
         result["pbrMetallicRoughness"] = from_union([lambda x: to_class(MaterialPBRMetallicRoughness, x), from_none],
                                                     self.pbr_metallic_roughness)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
+                                          self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -892,14 +875,13 @@ class MeshPrimitive:
     def to_dict(self):
         result = {}
         result["attributes"] = from_dict(from_int, self.attributes)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["indices"] = from_union([from_int, from_none], self.indices)
         result["material"] = from_union([from_int, from_none], self.material)
         result["mode"] = from_union([from_int, from_none], self.mode)
         result["targets"] = from_union([lambda x: from_list(lambda x: from_dict(from_int, x), x), from_none],
                                        self.targets)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -928,12 +910,12 @@ class Mesh:
 
     def to_dict(self):
         result = {}
+        result["primitives"] = from_list(lambda x: to_class(MeshPrimitive, x), self.primitives)
+        result["weights"] = from_union([lambda x: from_list(to_float, x), from_none], self.weights)
+        result["name"] = from_union([from_str, from_none], self.name)
         result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
                                           self.extensions)
         result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
-        result["primitives"] = from_list(lambda x: to_class(MeshPrimitive, x), self.primitives)
-        result["weights"] = from_union([lambda x: from_list(to_float, x), from_none], self.weights)
         return result
 
 
@@ -986,17 +968,16 @@ class Node:
         result = {}
         result["camera"] = from_union([from_int, from_none], self.camera)
         result["children"] = from_union([lambda x: from_list(from_int, x), from_none], self.children)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["matrix"] = from_union([lambda x: from_list(to_float, x), from_none], self.matrix)
         result["mesh"] = from_union([from_int, from_none], self.mesh)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["rotation"] = from_union([lambda x: from_list(to_float, x), from_none], self.rotation)
         result["scale"] = from_union([lambda x: from_list(to_float, x), from_none], self.scale)
         result["skin"] = from_union([from_int, from_none], self.skin)
         result["translation"] = from_union([lambda x: from_list(to_float, x), from_none], self.translation)
         result["weights"] = from_union([lambda x: from_list(to_float, x), from_none], self.weights)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -1027,14 +1008,13 @@ class Sampler:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["magFilter"] = from_union([from_int, from_none], self.mag_filter)
         result["minFilter"] = from_union([from_int, from_none], self.min_filter)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["wrapS"] = from_union([from_int, from_none], self.wrap_s)
         result["wrapT"] = from_union([from_int, from_none], self.wrap_t)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -1059,11 +1039,11 @@ class Scene:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["nodes"] = from_union([lambda x: from_list(from_int, x), from_none], self.nodes)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
+
         return result
 
 
@@ -1092,13 +1072,12 @@ class Skin:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
         result["inverseBindMatrices"] = from_union([from_int, from_none], self.inverse_bind_matrices)
         result["joints"] = from_list(from_int, self.joints)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["skeleton"] = from_union([from_int, from_none], self.skeleton)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -1125,12 +1104,11 @@ class Texture:
 
     def to_dict(self):
         result = {}
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
-        result["extras"] = from_extra(self.extras)
-        result["name"] = from_union([from_str, from_none], self.name)
         result["sampler"] = from_union([from_int, from_none], self.sampler)
         result["source"] = from_union([from_int, from_none], self.source)
+        result["name"] = from_union([from_str, from_none], self.name)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
@@ -1196,12 +1174,9 @@ class Gltf:
         result["bufferViews"] = from_union([lambda x: from_list(lambda x: to_class(BufferView, x), x), from_none],
                                            self.buffer_views)
         result["cameras"] = from_union([lambda x: from_list(lambda x: to_class(Camera, x), x), from_none], self.cameras)
-        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none],
-                                          self.extensions)
         result["extensionsRequired"] = from_union([lambda x: from_list(from_str, x), from_none],
                                                   self.extensions_required)
         result["extensionsUsed"] = from_union([lambda x: from_list(from_str, x), from_none], self.extensions_used)
-        result["extras"] = from_extra(self.extras)
         result["images"] = from_union([lambda x: from_list(lambda x: to_class(Image, x), x), from_none], self.images)
         result["materials"] = from_union([lambda x: from_list(lambda x: to_class(Material, x), x), from_none],
                                          self.materials)
@@ -1214,6 +1189,8 @@ class Gltf:
         result["skins"] = from_union([lambda x: from_list(lambda x: to_class(Skin, x), x), from_none], self.skins)
         result["textures"] = from_union([lambda x: from_list(lambda x: to_class(Texture, x), x), from_none],
                                         self.textures)
+        result["extensions"] = from_union([lambda x: from_dict(from_extension, x), from_none], self.extensions)
+        result["extras"] = from_extra(self.extras)
         return result
 
 
