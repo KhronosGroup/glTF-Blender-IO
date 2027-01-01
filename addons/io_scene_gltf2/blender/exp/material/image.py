@@ -54,7 +54,7 @@ def gather_image(
     factor = None
 
     if export_image.original is None or export_image.original.filepath == "":
-        image_data, factor_uri = __gather_uri(export_image, mime_type, name, export_settings)
+        image_data, factor = __gather_uri(export_image, mime_type, name, export_settings)
     else:
         # Retrieve URI relative to exported glTF files
         image_data = __gather_original_uri(
@@ -64,17 +64,18 @@ def gather_image(
         )
         # In case we can't retrieve image (for example packed images, with original moved)
         # We don't create invalid image without uri
-        factor_uri = None
         if image_data is None:
             return None, None, None, None
 
-    buffer_view, factor_buffer_view = __gather_buffer_view(export_image, mime_type, name, export_settings)
+    buffer_view = None
+    
+    if image_data is None:
+        buffer_view, factor = __gather_buffer_view(export_image, mime_type, name, export_settings)
 
-    # If something is wrong with the image data, we don't want to export it
-    if buffer_view is None and image_data is None:
-        return None, None, None, None
+        # If something is wrong with the image data, we don't want to export it
+        if buffer_view is None:
+            return None, None, None, None
 
-    factor = factor_uri if image_data is not None else factor_buffer_view
 
     image = __make_image(
         buffer_view,
