@@ -443,7 +443,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
         max=100
     )
 
-    export_image_keep_originals: BoolProperty(
+    export_keep_originals: BoolProperty(
         name='Prefer Originals',
         description=('Reference the original texture files where possible instead of packing them.'
                     '\n'
@@ -1219,7 +1219,7 @@ class ExportGLTF2_Base(ConvertGLTF2_Base):
             export_settings['gltf_filedirectory'],
             self.export_texture_dir,
         )
-        export_settings['gltf_keep_original_textures'] = self.export_image_keep_originals
+        export_settings['gltf_keep_original_textures'] = self.export_keep_originals
 
         export_settings['gltf_format'] = self.export_format
         export_settings['gltf_image_format'] = self.export_image_format
@@ -1666,7 +1666,7 @@ def export_panel_data_material(layout: bpy.types.UILayout, operator: bpy.types.O
         image_col = mat_col.column()
         image_col.active = operator.export_image_format != 'NONE'
         image_col.prop(operator, 'export_image_quality')
-        image_col.prop(operator, 'export_image_keep_originals')
+        image_col.prop(operator, 'export_keep_originals')
 
         texture_col = image_col.column()
         texture_col.active = operator.export_image_format not in ["WEBP", "KTX2"] and operator.export_materials not in [
