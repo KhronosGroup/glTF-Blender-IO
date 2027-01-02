@@ -18,7 +18,7 @@ from .material_utils import gather_extras, gather_name
 
 def export_viewport_material(blender_material, export_settings):
 
-    pbr_metallic_roughness = gltf2_io.MaterialPBRMetallicRoughness(
+    pbr_metallic_roughness = gltf2_io.PbrMetallicRoughness(
         base_color_factor=list(blender_material.diffuse_color),
         base_color_texture=None,
         metallic_factor=blender_material.metallic,

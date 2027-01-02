@@ -365,21 +365,20 @@ def __detect_animated_extensions(obj, export_settings):
     if 'animations' not in obj.keys():
         return
     for anim in obj['animations']:
-        if 'extensions' in anim.keys():
-            for channel in anim['channels']:
-                if not channel['target']['path'] == "pointer":
-                    continue
-                pointer = channel['target']['extensions']['KHR_animation_pointer']['pointer']
-                if "/KHR" not in pointer:
-                    continue
-                tab = pointer.split("/")
-                ext = [i for i in tab if i.startswith("KHR_")]
-                if len(ext) == 0:
-                    continue
-                if ext[-1] not in export_settings['gltf_animated_extensions']:
-                    export_settings['gltf_animated_extensions'][ext[-1]] = []
+        for channel in anim['channels']:
+            if not channel['target']['path'] == "pointer":
+                continue
+            pointer = channel['target']['extensions']['KHR_animation_pointer']['pointer']
+            if "/KHR" not in pointer:
+                continue
+            tab = pointer.split("/")
+            ext = [i for i in tab if i.startswith("KHR_")]
+            if len(ext) == 0:
+                continue
+            if ext[-1] not in export_settings['gltf_animated_extensions']:
+                export_settings['gltf_animated_extensions'][ext[-1]] = []
 
-                export_settings['gltf_animated_extensions'][ext[-1]].append(tab[-1])
+            export_settings['gltf_animated_extensions'][ext[-1]].append(tab[-1])
 
 
 def __manage_extension_declaration(json, export_settings):

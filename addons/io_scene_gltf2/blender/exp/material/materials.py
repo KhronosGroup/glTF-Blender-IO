@@ -448,8 +448,8 @@ def get_new_material_texture_shared(base, node):
     if node.__str__().startswith('__'):
         return
     if type(node) in [gltf2_io.TextureInfo,
-                      gltf2_io.MaterialOcclusionTextureInfoClass,
-                      gltf2_io.MaterialNormalTextureInfoClass]:
+                      gltf2_io.OcclusionTexture,
+                      gltf2_io.NormalTexture]:
         node.index = base.index
     else:
         if hasattr(node, '__dict__'):
@@ -785,7 +785,7 @@ def __export_unlit(bmat, export_settings):
         normal_texture=None,
         occlusion_texture=None,
 
-        pbr_metallic_roughness=gltf2_io.MaterialPBRMetallicRoughness(
+        pbr_metallic_roughness=gltf2_io.PbrMetallicRoughness(
             base_color_factor=base_color_factor,
             base_color_texture=base_color_texture,
             metallic_factor=0.0,
